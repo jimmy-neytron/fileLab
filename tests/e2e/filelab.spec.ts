@@ -1,0 +1,82 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { PDFDocument } from 'pdf-lib';
+import { unzipSync } from 'fflate';
+const input = (page: Page) => page.locator('input[type=file]');
+const start = (page: Page) => page.locator('.settings-footer .primary');
+const done = (page: Page, count = 1) => expect(page.getByTitle('Скачать результат')).toHaveCount(count, {timeout: 100_000});
+const download = async (page: Page, index = 0) => {
+  const pending = page.waitForEvent('download');
+  await page.getByTitle('Скачать результат').nth(index).click();
+  const file = await pending;
+  return { name: file.suggestedFilename(), bytes: await readFile((await file.path())!) };
+};
+const file = (name: string, mimeType: string, buffer: Buffer | string) => ({name,mimeType,buffer:Buffer.isBuffer(buffer)?buffer:Buffer.from(buffer)});
+async function png(page: Page) {
+  return Buffer.from(await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(600, 300); const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#3863ea'; ctx.fillRect(0,0,600,300); ctx.fillStyle='#fdfefd';ctx.fillRect(0,0,300,150);
+    return Array.from(new Uint8Array(await (await canvas.convertToBlob({type:'image/png'})).arrayBuffer()));
+  }));
+}
+async function select(page: Page, id: string, label: string) { await page.locator(`#${id}`).click(); await page.getByRole('option', {name:label,exact:true}).click(); }
+
+test('dashboard, navigation, mobile, both themes and dropdown keyboard', async ({page})=>{
+  await page.goto('/'); await expect(page.getByText('Личное пространство',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Изображения',exact:true}).click();
+  await expect(page.locator('select')).toHaveCount(0); await page.locator('#maxside').focus();
+  await page.keyboard.press('Enter');await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('End');await page.keyboard.press('Enter');await expect(page.locator('#maxside')).toContainText('400 px');
+  await page.locator('#maxside').click();await page.keyboard.press('Escape');await expect(page.getByRole('listbox')).toHaveCount(0);
+  await page.locator('#maxside').click();await page.getByRole('heading',{name:'Параметры'}).click();await expect(page.getByRole('listbox')).toHaveCount(0);
+  await page.getByTitle('Сбросить настройки').click();await expect(page.locator('#maxside')).toContainText('Оригинальный размер');
+  await page.locator('.theme-switch').click();const theme=await page.locator('html').getAttribute('data-theme');await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme',theme!);
+  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Меню',exact:true}).click();await page.getByRole('button',{name:'Видео',exact:true}).click();await select(page,'height','720p');await select(page,'fps','24 FPS');await expect(page.locator('#height')).toContainText('720p');await expect(page.locator('#fps')).toContainText('24 FPS');
+});
+
+test('images: batch, download, ZIP, history, presets, reload', async ({page})=>{
+  await page.goto('/');const bytes=await png(page);await input(page).setInputFiles([file('a.png','image/png',bytes),file('b.png','image/png',bytes)]);
+  await expect(page).toHaveURL(/#images$/);await select(page,'maxside','400 px');
+  await start(page).click();await done(page,2);const result=await download(page);expect(result.name).toBe('a.webp');expect(result.bytes.subarray(8,12).toString()).toBe('WEBP');
+  await expect(page.getByAltText('Обработанное изображение')).toBeVisible();
+  await page.getByTitle('На весь экран').click();const modal=page.getByRole('dialog',{name:'Полноэкранное сравнение'});await expect(modal).toBeVisible();await modal.getByRole('button',{name:'Шторка'}).click();await expect(modal.getByRole('slider',{name:'Граница сравнения'})).toBeVisible();await modal.getByRole('button',{name:'Оригинал',exact:true}).click();await expect(modal.getByAltText('Исходное изображение')).toBeVisible();await expect(modal.getByAltText('Обработанное изображение')).toHaveCount(0);await page.keyboard.press('Escape');await expect(modal).toHaveCount(0);
+  const pending=page.waitForEvent('download');await page.getByRole('button',{name:'ZIP',exact:true}).click();const archive=await pending;const entries=unzipSync(await readFile((await archive.path())!));expect(Object.keys(entries).sort()).toEqual(['a.webp','b.webp']);
+  await page.getByRole('button',{name:'Сохранить пресет',exact:true}).click();await page.getByRole('textbox',{name:'Название пресета'}).fill('Тест');await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+  await page.goto('/#presets');await expect(page.getByText('Тест',{exact:true})).toBeVisible();await page.locator('.history-row').filter({hasText:'Тест'}).getByRole('button',{name:'Применить'}).click();await expect(page.locator('#maxside')).toContainText('400 px');
+  await page.goto('/#history');await expect(page.locator('.history-row')).toHaveCount(2);await page.reload();await expect(page.locator('.history-row')).toHaveCount(2);
+});
+
+test('bad input does not block the next job; retry and removal',async({page})=>{
+  await page.goto('/#images');const bytes=await png(page);await input(page).setInputFiles([file('bad.png','image/png','not an image'),file('good.png','image/png',bytes)]);await start(page).click();await done(page);await expect(page.getByTitle('Повторить')).toHaveCount(1);await page.getByTitle('Повторить').click();await expect(page.getByTitle('Повторить')).toHaveCount(1);await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await expect(page.locator('.task-row')).toHaveCount(0);
+});
+
+test('archive, PDF merge/range, SVG and JSON/YAML',async({page})=>{
+  await page.goto('/#archives');await input(page).setInputFiles([file('x.txt','text/plain','one'),file('x.txt','text/plain','two')]);await start(page).click();await done(page);let r=await download(page);expect(Object.keys(unzipSync(r.bytes)).sort()).toEqual(['x-2.txt','x.txt']);
+  const pdf=await PDFDocument.create();pdf.addPage();pdf.addPage();const bytes=Buffer.from(await pdf.save());await page.goto('/#pdf');await input(page).setInputFiles([file('a.pdf','application/pdf',bytes),file('b.pdf','application/pdf',bytes)]);await start(page).click();await done(page);r=await download(page);expect((await PDFDocument.load(r.bytes)).getPageCount()).toBe(4);await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await page.getByRole('button',{name:'Извлечь диапазон'}).click();await page.getByLabel('Первая страница').fill('2');await input(page).setInputFiles(file('a.pdf','application/pdf',bytes));await start(page).click();await done(page);r=await download(page);expect((await PDFDocument.load(r.bytes)).getPageCount()).toBe(1);
+  await page.goto('/#svg');await input(page).setInputFiles(file('test.svg','image/svg+xml','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><!-- comment --><rect width="10" height="10" fill="red" /></svg>'));await start(page).click();await done(page);r=await download(page);expect(r.bytes.toString()).toContain('viewBox');expect(r.bytes.toString()).not.toContain('comment');
+  await page.goto('/#data');await input(page).setInputFiles(file('test.yaml','application/yaml','hello: world\ncount: 3\n'));await start(page).click();await done(page);r=await download(page);expect(JSON.parse(r.bytes.toString())).toEqual({hello:'world',count:3});await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await page.getByRole('button',{name:'YAML',exact:true}).click();await input(page).setInputFiles(file('test.json','application/json','{"hello":"world"}'));await start(page).click();await done(page);r=await download(page);expect(r.name).toBe('test.yaml');expect(r.bytes.toString()).toContain('hello: world');
+});
+
+test('font conversion and preview',async({page})=>{
+ const font=process.env.FILELAB_TEST_FONT||'/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';test.skip(!existsSync(font),'Set FILELAB_TEST_FONT to a local TTF fixture');await page.goto('/#fonts');await input(page).setInputFiles(file('sample.ttf','font/ttf',await readFile(font)));await start(page).click();await done(page);const r=await download(page);expect(r.bytes.subarray(0,4).toString()).toBe('wOF2');await expect(page.locator('.font-preview')).toHaveCount(2);await expect(page.locator('.font-preview').last()).toHaveCSS('font-family',/FileLabPreview/);await page.getByTitle('На весь экран').click();await expect(page.getByRole('dialog').locator('.font-preview')).toHaveCount(2);await page.keyboard.press('Escape');await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await page.getByRole('button',{name:'Авто TTF/OTF'}).click();await input(page).setInputFiles(file('sample.woff2','font/woff2',r.bytes));await start(page).click();await done(page);const decoded=await download(page);expect(decoded.bytes.subarray(0,4)).toEqual(Buffer.from([0,1,0,0]));
+});
+
+test('video and audio through browser FFmpeg; cancel then retry',async({page})=>{
+ test.skip(spawnSync('ffmpeg',['-version']).status!==0,'Install native ffmpeg to generate the test fixture');const dir=await mkdtemp(join(tmpdir(),'filelab-e2e-'));try{const path=join(dir,'fixture.mp4');const p=spawnSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','testsrc2=size=320x240:rate=24','-f','lavfi','-i','sine=frequency=440','-t','1.5','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac',path]);expect(p.status).toBe(0);const bytes=await readFile(path);
+ await page.goto('/#video');await select(page,'height','360p');await select(page,'fps','15 FPS');await input(page).setInputFiles(file('fixture.mp4','video/mp4',bytes));await start(page).click();await page.getByTitle('Отменить').click();await expect(page.getByText(/Отменено/)).toBeVisible();await page.getByTitle('Повторить').click();await done(page);let r=await download(page);expect(r.bytes.subarray(4,8).toString()).toBe('ftyp');await page.getByTitle('На весь экран').click();await expect(page.getByRole('dialog').locator('video')).toHaveCount(2);await page.keyboard.press('Escape');
+ await page.goto('/#audio');await select(page,'bitrate','128 кбит/с');await input(page).setInputFiles(file('fixture.mp4','video/mp4',bytes));await start(page).click();await done(page);r=await download(page);expect(r.name).toBe('fixture.mp3');expect(r.bytes.length).toBeGreaterThan(100);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+
+test('product copy does not expose implementation details',async({page})=>{
+  await page.goto('/#settings');
+  await expect(page.getByRole('heading',{name:'Настройки',exact:true})).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(/Supabase|VITE_SUPABASE|npm install|v0\.1\./i);
+  await page.goto('/#video');
+  await expect(page.locator('body')).not.toContainText(/FFmpeg|WASM|npm install/i);
+});
