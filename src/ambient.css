@@ -1,0 +1,11 @@
+/* Seasonal snow only. Canvas is a non-interactive visual overlay. */
+.ambient-effects {position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden;isolation:isolate;}
+.snow-field {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+.winter-toggle {position:relative;flex-shrink:0;}
+.winter-toggle.is-winter {color:#7daee8;background:color-mix(in srgb,#7daee8 13%,transparent);}
+.winter-toggle.is-winter::after {content:"";position:absolute;right:5px;top:5px;width:5px;height:5px;border-radius:50%;background:currentColor;}
+.winter-settings {margin-top:18px;padding-top:16px;border-top:1px solid var(--line);}
+.winter-settings .segments {margin-top:10px;}
+.winter-settings p {margin-top:5px;font-size:12px;}
+@media(max-width:600px){.winter-settings .segments button{min-width:0;}}
+@media(prefers-reduced-motion:reduce){.ambient-effects{display:none!important;}}

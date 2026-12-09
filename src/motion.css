@@ -1,0 +1,62 @@
+/* A single visual language for intake, processing and completion. */
+:root {
+  --flow-ease: cubic-bezier(.2,.75,.2,1);
+  --wave-color: color-mix(in srgb,var(--accent) 25%,transparent);
+}
+.upload-wave { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:40; }
+.upload-wave span { position:absolute; left:var(--wave-x); top:var(--wave-y); width:var(--wave-size); height:var(--wave-size); border-radius:50%; transform:translate(-50%,-50%) scale(.015); opacity:0; background:radial-gradient(circle,transparent 59%,color-mix(in srgb,var(--accent) 4%,transparent) 65%,var(--wave-color) 69%,transparent 71%); animation:upload-ripple .85s cubic-bezier(.12,.6,.22,1) both; }
+.upload-wave span:nth-child(2) { animation-delay:100ms; animation-duration:.92s; opacity:0; }
+@keyframes upload-ripple { 0%{opacity:0;transform:translate(-50%,-50%) scale(.015)} 14%{opacity:.95} 65%{opacity:.55} 100%{opacity:0;transform:translate(-50%,-50%) scale(1)} }
+
+.dropzone { position:relative; isolation:isolate; overflow:hidden; transition:background .22s,border-color .22s,box-shadow .3s; }
+.dropzone .upload-icon { flex-shrink:0; transition:transform .35s var(--flow-ease),width .35s var(--flow-ease),height .35s var(--flow-ease),border-radius .35s var(--flow-ease); }
+.dropzone.dragging { border-color:var(--accent); box-shadow:inset 0 0 0 2px var(--accent-soft),0 0 0 5px var(--accent-soft); }
+.dropzone.dragging .upload-icon { animation:drag-lift 1.45s ease-in-out infinite; }
+.dropzone.dragging::before { content:""; position:absolute; inset:-45%; z-index:-1; pointer-events:none; background:linear-gradient(115deg,transparent 39%,color-mix(in srgb,var(--accent) 13%,transparent) 49%,transparent 60%); animation:drag-sweep 2.1s ease-in-out infinite; }
+@keyframes drag-sweep { from{transform:translateX(-55%)} to{transform:translateX(55%)} }
+@keyframes drag-lift { 0%,100%{transform:translateY(0) scale(1.04)} 50%{transform:translateY(-5px) scale(1.09)} }
+.workspace-dropzone { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:53px auto auto; justify-items:center; min-height:190px; gap:9px; padding:23px 14px; transition:min-height .42s var(--flow-ease),padding .42s var(--flow-ease),background .25s,border-color .25s,box-shadow .3s; }
+.workspace-dropzone .drop-copy { min-width:0; }
+.workspace-dropzone .drop-copy h3 { margin-bottom:5px; }
+.workspace-dropzone.is-compact { grid-template-columns:42px minmax(0,1fr) auto; grid-template-rows:1fr; justify-items:start; text-align:left; min-height:80px; padding:13px 14px; gap:11px; background:var(--panel); border-color:var(--line); }
+.workspace-dropzone.is-compact .upload-icon { width:42px;height:42px;border-radius:10px;margin:0; }
+.workspace-dropzone.is-compact .upload-icon svg { width:22px;height:22px; }
+.workspace-dropzone.is-compact .drop-copy h3 { font-size:13px; }
+.workspace-dropzone.is-compact .drop-copy p { font-size:11px; overflow-wrap:anywhere; }
+.workspace-dropzone.is-compact button { margin:0; font-size:12px; padding:9px 10px; justify-self:end; }
+.workspace-dropzone.is-compact .drop-copy, .workspace-dropzone.is-compact button { animation:compact-in .3s var(--flow-ease) both; }
+@keyframes compact-in { from{opacity:.6;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+.file-list,.task-list { position:relative; }
+.file-flow-enter-active { transition:opacity .36s var(--flow-ease),transform .36s var(--flow-ease); transition-delay:var(--file-delay,0ms); }
+.file-flow-enter-from { opacity:0;transform:translateY(-10px) scale(.985); }
+.file-flow-move,.task-flow-move { transition:transform .32s var(--flow-ease); }
+.file-flow-leave-active,.task-flow-leave-active { transition:opacity .15s,transform .15s; }
+.file-flow-leave-to,.task-flow-leave-to { opacity:0;transform:translateX(8px); }
+.task-flow-enter-active { transition:opacity .35s var(--flow-ease),transform .35s var(--flow-ease); }
+.task-flow-enter-from { opacity:0;transform:translateY(-8px); }
+.panel-flow-enter-active,.preview-flow-enter-active { animation:panel-arrival .43s var(--flow-ease) both; }
+@keyframes panel-arrival { from{opacity:0;transform:translateY(13px) scale(.988)} to{opacity:1;transform:translateY(0) scale(1)} }
+.result-panel { transition:border-color .35s,box-shadow .35s; }
+.result-panel.is-processing { border-color:color-mix(in srgb,var(--accent) 45%,var(--line)); }
+.task-row[data-status=running] .mini-icon { background:var(--accent-soft);color:var(--accent); }
+.task-row[data-status=done] .mini-icon { animation:task-check .43s var(--flow-ease) both; }
+.task-row[data-status=done] .task-bottom { animation:compact-in .3s var(--flow-ease) both; }
+@keyframes task-check { 0%{transform:scale(.72)} 55%{transform:scale(1.12)} 100%{transform:scale(1)} }
+.progress-track { position:relative; }
+.progress-track>div { position:relative;overflow:hidden;min-height:100%;transition:width .32s var(--flow-ease); }
+.progress-track>div::after { content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff66,transparent);transform:translateX(-100%);animation:progress-glint 1.5s linear infinite; }
+@keyframes progress-glint { to{transform:translateX(100%)} }
+.preview-dialog[open] .preview-content { animation:panel-arrival .34s var(--flow-ease) both; }
+.preview-dialog[open]::backdrop { animation:preview-backdrop .2s ease both; }
+@keyframes preview-backdrop { from{opacity:0} to{opacity:1} }
+@media(max-width:440px) {
+  .workspace-dropzone.is-compact { grid-template-columns:38px minmax(0,1fr); grid-template-rows:auto auto; min-height:108px;gap:8px; }
+  .workspace-dropzone.is-compact .upload-icon { grid-row:1; }
+  .workspace-dropzone.is-compact button { grid-column:1/-1;justify-self:stretch; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .upload-wave { display:none; }
+  .dropzone,.dropzone *, .dropzone::before,.file-flow-enter-active,.file-flow-leave-active,.file-flow-move,.task-flow-enter-active,.task-flow-leave-active,.task-flow-move,.panel-flow-enter-active,.preview-flow-enter-active,.result-panel,.task-row .mini-icon,.task-row .task-bottom,.progress-track>div,.progress-track>div::after,.preview-dialog[open] .preview-content,.preview-dialog[open]::backdrop { animation:none!important;transition:none!important; }
+  .file-flow-enter-from,.task-flow-enter-from,.file-flow-leave-to,.task-flow-leave-to {opacity:1;transform:none;}
+  .task-row .spin,.top-badge .spin,.history-row .spin {animation:none;}
+}
