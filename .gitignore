@@ -8,3 +8,12 @@ public/engines/
 
 playwright-report/
 test-results/
+
+# Server-only secrets
+.env.*
+!.env.example
+supabase/functions/.env
+supabase/.env
+supabase/.temp/
+
+!.env.telegram.example

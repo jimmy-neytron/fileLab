@@ -35,7 +35,7 @@ test('dashboard, navigation, mobile, both themes and dropdown keyboard', async (
   await page.locator('#maxside').click();await page.getByRole('heading',{name:'Параметры'}).click();await expect(page.getByRole('listbox')).toHaveCount(0);
   await page.getByTitle('Сбросить настройки').click();await expect(page.locator('#maxside')).toContainText('Оригинальный размер');
   await page.locator('.theme-switch').click();const theme=await page.locator('html').getAttribute('data-theme');await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme',theme!);
-  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Меню',exact:true}).click();await page.getByRole('button',{name:'Видео',exact:true}).click();await select(page,'height','720p');await select(page,'fps','24 FPS');await expect(page.locator('#height')).toContainText('720p');await expect(page.locator('#fps')).toContainText('24 FPS');
+  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Меню',exact:true}).click();await page.getByRole('button',{name:'Видео',exact:true}).click();await select(page,'height','720p');await expect(page.locator('#height')).toContainText('720p');await expect(page.locator('#fps')).toBeDisabled();
 });
 
 test('images: batch, download, ZIP, history, presets, reload', async ({page})=>{
@@ -67,8 +67,8 @@ test('font conversion and preview',async({page})=>{
 
 test('video and audio through browser FFmpeg; cancel then retry',async({page})=>{
  test.skip(spawnSync('ffmpeg',['-version']).status!==0,'Install native ffmpeg to generate the test fixture');const dir=await mkdtemp(join(tmpdir(),'filelab-e2e-'));try{const path=join(dir,'fixture.mp4');const p=spawnSync('ffmpeg',['-v','error','-y','-f','lavfi','-i','testsrc2=size=320x240:rate=24','-f','lavfi','-i','sine=frequency=440','-t','1.5','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac',path]);expect(p.status).toBe(0);const bytes=await readFile(path);
- await page.goto('/#video');await select(page,'height','360p');await select(page,'fps','15 FPS');await input(page).setInputFiles(file('fixture.mp4','video/mp4',bytes));await start(page).click();await page.getByTitle('Отменить').click();await expect(page.getByText(/Отменено/)).toBeVisible();await page.getByTitle('Повторить').click();await done(page);let r=await download(page);expect(r.bytes.subarray(4,8).toString()).toBe('ftyp');await page.getByTitle('На весь экран').click();await expect(page.getByRole('dialog').locator('video')).toHaveCount(2);await page.keyboard.press('Escape');
- await page.goto('/#audio');await select(page,'bitrate','128 кбит/с');await input(page).setInputFiles(file('fixture.mp4','video/mp4',bytes));await start(page).click();await done(page);r=await download(page);expect(r.name).toBe('fixture.mp3');expect(r.bytes.length).toBeGreaterThan(100);
+ await page.goto('/#video');await select(page,'height','360p');await expect(page.locator('#fps')).toBeDisabled();await input(page).setInputFiles(file('fixture.mp4','video/mp4',bytes));await start(page).click();await page.getByTitle('Отменить').click();await expect(page.getByText(/Отменено/)).toBeVisible();await page.getByTitle('Повторить').click();await done(page);let r=await download(page);expect(r.bytes.subarray(4,8).toString()).toBe('ftyp');await page.getByTitle('На весь экран').click();await expect(page.getByRole('dialog').locator('video')).toHaveCount(2);await page.keyboard.press('Escape');
+ await page.goto('/#audio');await expect(page.locator('#bitrate')).toBeDisabled();await input(page).setInputFiles(file('fixture.mp4','video/mp4',bytes));await start(page).click();await done(page);r=await download(page);expect(r.name).toBe('fixture.mp3');expect(r.bytes.length).toBeGreaterThan(100);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
 
@@ -141,4 +141,9 @@ test('snow controls, queue without screen effects and reduced motion',async({pag
   await expect(page.locator('.snow-field')).toHaveCount(1);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('.ambient-effects')).toHaveCount(0);
+});
+
+
+test('Free limits and protected administration',async({page})=>{
+ await page.goto('/#images');const bytes=await png(page);await input(page).setInputFiles(Array.from({length:7},(_,i)=>file(`${i}.png`,'image/png',bytes)));await expect(page.locator('.file-row')).toHaveCount(5);await expect(page.locator('#target')).toBeDisabled();await page.goto('/#pro');await expect(page.getByRole('heading',{name:'FileLab Pro'})).toBeVisible();await expect(page.getByText('До 50 файлов за операцию')).toBeVisible();await page.goto('/admin');await expect(page.getByRole('heading',{name:'Раздел недоступен'})).toBeVisible();
 });

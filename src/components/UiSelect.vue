@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Check, ChevronDown } from 'lucide-vue-next';
 
 type SelectOption = { value: number; label: string };
-const props = defineProps<{ id: string; modelValue: number; options: readonly SelectOption[] }>();
+const props = defineProps<{ id: string; modelValue: number; options: readonly SelectOption[]; disabled?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>();
 const root = ref<HTMLElement>();
 const trigger = ref<HTMLButtonElement>();
@@ -17,7 +17,7 @@ const selectedIndex = () => Math.max(0, props.options.findIndex(option => option
 function scrollActive() { void nextTick(() => list.value?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })); }
 function close() { open.value = false; }
 function show() {
-  if (!props.options.length) return;
+  if (props.disabled || !props.options.length) return;
   active.value = selectedIndex();
   const rect = trigger.value?.getBoundingClientRect();
   above.value = !!rect && window.innerHeight - rect.bottom < Math.min(240, props.options.length * 37 + 12) && rect.top > window.innerHeight - rect.bottom;
@@ -57,7 +57,7 @@ watch(() => props.modelValue, () => { if (open.value) active.value = selectedInd
 
 <template>
   <div ref="root" class="ui-select" :class="{ 'is-open': open, 'opens-up': above }">
-    <button :id="id" ref="trigger" type="button" class="ui-select-trigger" role="combobox"
+    <button :id="id" ref="trigger" type="button" :disabled="disabled" class="ui-select-trigger" role="combobox"
       aria-haspopup="listbox" :aria-labelledby="`${id}-label`" :aria-expanded="open" :aria-controls="open ? `${id}-list` : undefined"
       :aria-activedescendant="open ? activeId : undefined" @click="open ? close() : show()" @keydown="onKey">
       <span>{{ selected?.label ?? 'Выберите значение' }}</span><ChevronDown :size="16" class="ui-select-chevron" />

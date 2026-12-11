@@ -1,5 +1,5 @@
 export type ToolId = 'images'|'video'|'fonts'|'audio'|'pdf'|'archives'|'svg'|'data';
-export type Page = 'home'|'history'|'presets'|'settings'|ToolId;
+export type Page = 'home'|'history'|'presets'|'settings'|'pro'|'admin'|'support'|'admin-support'|'terms'|'privacy'|ToolId;
 export interface Options { format:string; quality:number; maxSide:number; targetKB:number; background:string; videoHeight:number; fps:number; mute:boolean; bitrate:number; start:number; end:number; pdfMode:string; dataMode:string; }
 export interface Result {name:string;blob:Blob;inputBytes:number;note?:string;}
 export interface HistoryEntry { id:string; tool:ToolId; name:string; input_bytes:number; output_bytes:number; created_at:string; }
