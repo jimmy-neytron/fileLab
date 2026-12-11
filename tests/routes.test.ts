@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {resolvePage,pagePath,canonicalUrl,isPage} from '../src/core/routes.ts';
+const url=(p:string)=>new URL(p,'https://filelab.test');
+test('normal paths and admin nesting',()=>{for(const page of ['home','images','video','history','presets','settings','pro','support','admin','admin-support','terms','privacy'] as const){assert.equal(resolvePage(url(pagePath(page))),page);}assert.equal(resolvePage(url('/unknown')),'home');assert.equal(isPage('//external.example'),false);});
+test('legacy navigation migrates without losing callback or Telegram launch payload',()=>{assert.equal(canonicalUrl(url('/#images')),'/images');assert.equal(canonicalUrl(url('/?view=admin-support')),'/admin/support');assert.equal(canonicalUrl(url('/?code=abc&state=xyz#support')),'/support?code=abc&state=xyz');assert.equal(canonicalUrl(url('/#tgWebAppData=auth%3D1&tgWebAppPlatform=tdesktop')),'/#tgWebAppData=auth%3D1&tgWebAppPlatform=tdesktop');});

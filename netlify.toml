@@ -25,3 +25,8 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/launch.*"
+  [headers.values]
+    Cache-Control = "no-cache"

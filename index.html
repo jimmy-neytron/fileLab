@@ -1,1 +1,23 @@
-<!doctype html><html lang="ru"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/><meta name="theme-color" content="#f5f6f9"/><meta name="description" content="Сжимайте, конвертируйте и редактируйте изображения, видео, шрифты и документы в FileLab."/><link rel="icon" href="/icon.svg"/><link rel="manifest" href="/manifest.webmanifest"/><title>FileLab — работа с файлами</title><script src="https://telegram.org/js/telegram-web-app.js"></script></head><body><div id="app"></div><script type="module" src="/src/main.ts"></script></body></html>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#f5f6f9"/>
+<meta name="description" content="Сжимайте, конвертируйте и редактируйте изображения, видео, шрифты и документы в FileLab."/>
+<link rel="icon" href="/icon.svg"/><link rel="manifest" href="/manifest.webmanifest"/><link rel="stylesheet" href="/launch.css"/>
+<title>FileLab — работа с файлами</title>
+</head><body>
+<div id="filelab-launch" role="status" aria-live="polite">
+  <div class="launch-content">
+    <div class="launch-mark" aria-hidden="true"><span class="launch-orbit"></span><span class="launch-orbit"></span><img class="launch-logo" src="/icon.svg" width="66" height="66" alt=""/></div>
+    <p class="launch-title">FileLab<span>.</span></p>
+    <p class="launch-status" id="filelab-launch-status">Открываем рабочее пространство…</p>
+    <div class="launch-track" aria-hidden="true"></div>
+    <button type="button" class="launch-retry" id="filelab-launch-retry" hidden>Обновить страницу</button>
+    <noscript>Для работы FileLab включите JavaScript.</noscript>
+  </div>
+</div>
+<div id="app"></div>
+<script src="/launch.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

@@ -1,0 +1,23 @@
+/* Initial paint, independent of Vue and remote scripts. */
+#filelab-launch{--launch-bg:#f5f6fa;--launch-text:#1e2638;--launch-muted:#687489;--launch-accent:#5357e8;position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:var(--launch-bg);color:var(--launch-text);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;overflow:hidden;isolation:isolate;opacity:1;transition:opacity .28s ease,visibility .28s ease;box-sizing:border-box;padding:24px max(24px,env(safe-area-inset-right)) 24px max(24px,env(safe-area-inset-left));}
+@media(prefers-color-scheme:dark){#filelab-launch{--launch-bg:#11141d;--launch-text:#e5e8f2;--launch-muted:#a0a9be;--launch-accent:#9395ff}}
+:root[data-theme=light] #filelab-launch{--launch-bg:#f5f6fa;--launch-text:#1e2638;--launch-muted:#687489;--launch-accent:#5357e8}
+:root[data-theme=dark] #filelab-launch{--launch-bg:#11141d;--launch-text:#e5e8f2;--launch-muted:#a0a9be;--launch-accent:#9395ff}
+#filelab-launch[data-finished]{opacity:0;visibility:hidden;pointer-events:none}
+#filelab-launch .launch-content{display:grid;justify-items:center;text-align:center;gap:12px;width:min(100%,320px);position:relative}
+#filelab-launch .launch-mark{width:104px;height:104px;display:grid;place-items:center;position:relative;margin-bottom:12px}
+#filelab-launch .launch-orbit{position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--launch-accent) 20%,transparent);border-radius:30px;transform:rotate(0deg);animation:launch-orbit 3s cubic-bezier(.45,0,.55,1) infinite}
+#filelab-launch .launch-orbit:nth-child(2){inset:9px;animation-delay:-1.5s;animation-direction:reverse;opacity:.6}
+#filelab-launch .launch-logo{width:66px;height:66px;position:relative;box-shadow:0 12px 30px #5357e826;border-radius:19px;display:block;animation:launch-float 2.4s ease-in-out infinite}
+#filelab-launch .launch-title{font-size:32px;font-weight:750;letter-spacing:-1.5px;line-height:1;margin:0}
+#filelab-launch .launch-title span{color:var(--launch-accent)}
+#filelab-launch .launch-status{color:var(--launch-muted);font-size:13px;margin:0;min-height:20px}
+#filelab-launch .launch-track{height:3px;width:108px;overflow:hidden;border-radius:9px;background:color-mix(in srgb,var(--launch-accent) 15%,transparent);margin-top:12px}
+#filelab-launch .launch-track::after{content:"";display:block;width:44%;height:100%;border-radius:9px;background:var(--launch-accent);animation:launch-progress 1.4s ease-in-out infinite}
+#filelab-launch .launch-retry{border:1px solid currentColor;border-radius:9px;color:var(--launch-accent);padding:9px 14px;background:transparent;font:inherit;cursor:pointer;margin-top:6px}
+#filelab-launch .launch-retry[hidden]{display:none}
+#filelab-launch[data-stalled] .launch-track{visibility:hidden}
+@keyframes launch-orbit{0%,100%{transform:rotate(0deg) scale(1)}50%{transform:rotate(45deg) scale(1.04)}}
+@keyframes launch-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes launch-progress{0%{transform:translateX(-105%)}100%{transform:translateX(330%)}}
+@media(prefers-reduced-motion:reduce){#filelab-launch,#filelab-launch * ,#filelab-launch *::after{animation:none!important;transition:none!important}}

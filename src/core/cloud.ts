@@ -4,7 +4,7 @@ export interface CloudStats { total_files:number; input_bytes:number; output_byt
 const url=import.meta.env.VITE_SUPABASE_URL;const key=import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const cloudConfigured=Boolean(url&&key);
 let clientPromise:Promise<SupabaseClient>|undefined;
-export function cloud(){if(!cloudConfigured)throw new Error('Синхронизация недоступна.');return clientPromise??=(import('@supabase/supabase-js').then(({createClient})=>createClient(url,key)));}
+export function cloud(){if(!cloudConfigured)throw new Error('Синхронизация недоступна.');return clientPromise??=(import('@supabase/supabase-js').then(({createClient})=>createClient(url,key,{auth:{detectSessionInUrl:false}})));}
 export async function getSession(){const c=await cloud();const {data,error}=await c.auth.getSession();if(error)throw error;return data.session;}
 export async function sendLink(email:string){const c=await cloud();const {error}=await c.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin,shouldCreateUser:false}});if(error)throw error;}
 export async function signOut(){const c=await cloud();const {error}=await c.auth.signOut();if(error)throw error;}

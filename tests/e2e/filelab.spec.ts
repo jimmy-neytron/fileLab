@@ -51,7 +51,7 @@ test('images: batch, download, ZIP, history, presets, reload', async ({page})=>{
 });
 
 test('bad input does not block the next job; retry and removal',async({page})=>{
-  await page.goto('/#images');const bytes=await png(page);await input(page).setInputFiles([file('bad.png','image/png','not an image'),file('good.png','image/png',bytes)]);await start(page).click();await done(page);await expect(page.getByTitle('Повторить')).toHaveCount(1);await page.getByTitle('Повторить').click();await expect(page.getByTitle('Повторить')).toHaveCount(1);await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await expect(page.locator('.task-row')).toHaveCount(0);
+  await page.goto('/images');const bytes=await png(page);await input(page).setInputFiles([file('bad.png','image/png','not an image'),file('good.png','image/png',bytes)]);await start(page).click();await done(page);await expect(page.getByTitle('Повторить')).toHaveCount(1);await page.getByTitle('Повторить').click();await expect(page.getByTitle('Повторить')).toHaveCount(1);await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await expect(page.locator('.task-row')).toHaveCount(0);
 });
 
 test('archive, PDF merge/range, SVG and JSON/YAML',async({page})=>{
@@ -83,7 +83,7 @@ test('product copy does not expose implementation details',async({page})=>{
 
 test('upload layout, processing and reduced motion without screen effects',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/#images');
+  await page.goto('/images');
   const bytes=await png(page);
   const zone=page.locator('.workspace-dropzone');
   await expect(zone).not.toHaveClass(/is-compact/);
@@ -128,7 +128,7 @@ test('snow controls, queue without screen effects and reduced motion',async({pag
   await expect(page.locator('canvas.snow-field')).toBeVisible();
   await page.getByRole('button',{name:'Выключить зимнее оформление'}).click();
   await expect(page.locator('.snow-field')).toHaveCount(0);
-  await page.goto('/#images');
+  await page.goto('/images');
   const bytes=await png(page);
   await input(page).setInputFiles(file('glow.png','image/png',bytes));
   await start(page).click();await done(page);
@@ -145,5 +145,5 @@ test('snow controls, queue without screen effects and reduced motion',async({pag
 
 
 test('Free limits and protected administration',async({page})=>{
- await page.goto('/#images');const bytes=await png(page);await input(page).setInputFiles(Array.from({length:7},(_,i)=>file(`${i}.png`,'image/png',bytes)));await expect(page.locator('.file-row')).toHaveCount(5);await expect(page.locator('#target')).toBeDisabled();await page.goto('/#pro');await expect(page.getByRole('heading',{name:'FileLab Pro'})).toBeVisible();await expect(page.getByText('До 50 файлов за операцию')).toBeVisible();await page.goto('/admin');await expect(page.getByRole('heading',{name:'Раздел недоступен'})).toBeVisible();
+ await page.goto('/images');const bytes=await png(page);await input(page).setInputFiles(Array.from({length:7},(_,i)=>file(`${i}.png`,'image/png',bytes)));await expect(page.locator('.file-row')).toHaveCount(5);await expect(page.locator('#target')).toBeDisabled();await page.goto('/pro');await expect(page.getByRole('heading',{name:'FileLab Pro'})).toBeVisible();await expect(page.getByText('До 50 файлов за операцию')).toBeVisible();await page.goto('/admin');await expect(page.getByRole('heading',{name:'Раздел недоступен'})).toBeVisible();
 });

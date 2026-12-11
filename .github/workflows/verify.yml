@@ -15,7 +15,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/telegram-auth/index.ts supabase/functions/billing/index.ts supabase/functions/telegram-webhook/index.ts
+      - run: deno check supabase/functions/telegram-auth/index.ts supabase/functions/billing/index.ts supabase/functions/telegram-webhook/index.ts supabase/functions/support/index.ts
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

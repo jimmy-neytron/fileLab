@@ -1,4 +1,4 @@
-// FileLab 0.2.1 — standalone for Supabase Dashboard.
+// FileLab 0.2.3 — standalone Dashboard deployment.
 import {createClient} from 'npm:@supabase/supabase-js@2.49.4';
 import {createRemoteJWKSet,jwtVerify} from 'npm:jose@5.10.0';
 
@@ -26,28 +26,37 @@ const admin=()=>createClient(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY'
 const publicAuth=()=>createClient(env('SUPABASE_URL'),env('SUPABASE_ANON_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
 function checked<T>(r:{data:T,error:any}):T{if(r.error)throw new Error(r.error.code||'database_error');return r.data;}
 const appUrl=()=>new URL(env('FILELAB_APP_URL')).origin;
-function cors(req:Request){const origin=req.headers.get('origin');const allowed=[appUrl(),...(Deno.env.get('FILELAB_EXTRA_ORIGINS')||'').split(',').filter(Boolean)];return origin&&allowed.includes(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'}:null;}
+function cors(req:Request){const origin=req.headers.get('origin');const allowed=[appUrl(),...(Deno.env.get('FILELAB_EXTRA_ORIGINS')||'').split(',').map(v=>v.trim()).filter(Boolean)];return origin&&allowed.includes(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'}:null;}
 function json(data:unknown,status=200,headers:HeadersInit={}){return Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});}
 async function body(req:Request){const reader=req.body?.getReader();if(!reader)throw new Error('invalid_body');let size=0;const chunks:BlobPart[]=[];try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>65536)throw new Error('body_too_large');chunks.push(new Uint8Array(value));}}finally{await reader.cancel().catch(()=>{});}const value=JSON.parse(await new Blob(chunks).text());if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('invalid_body');return value;}
 async function user(req:Request){const token=req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];if(!token)throw new Error('unauthorized');const {data,error}=await publicAuth().auth.getUser(token);if(error||!data.user)throw new Error('unauthorized');return data.user;}
 async function bot(method:string,params:Record<string,unknown>){const res=await fetch(`https://api.telegram.org/bot${env('TELEGRAM_BOT_TOKEN')}/${Deno.env.get('TELEGRAM_TEST_ENV')==='true'?'test/':''}${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params),signal:AbortSignal.timeout(8000)});const result=await res.json();if(!res.ok||!result.ok)throw new Error('telegram_api_error');return result.result;}
-function browser(handler:(req:Request,data:any)=>Promise<unknown>){return async(req:Request)=>{const headers=cors(req);if(!headers)return json({error:'origin_not_allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(req.method!=='POST')return json({error:'method_not_allowed'},405,headers);try{return json(await handler(req,await body(req)),200,headers);}catch(e){const code=e instanceof Error?e.message:'request_failed';const known=['unauthorized','forbidden','invalid_init','expired_init','invalid_signature','invalid_hash','duplicate_field','invalid_identity','login_replayed','invalid_state','sales_disabled','pending_order','already_pro','subscription_exists','no_subscription','invalid_request','invalid_promo','not_linked','telegram_api_error','ticket_not_found','ticket_limit','ticket_resolved','message_limit','rate_limited'];return json({error:known.includes(code)?code:'request_failed'},code==='unauthorized'?401:code==='forbidden'?403:code==='ticket_not_found'?404:code==='rate_limited'?429:400,headers);}};}
+function browser(handler:(req:Request,data:any)=>Promise<unknown>){return async(req:Request)=>{const headers=cors(req);if(!headers)return json({error:'origin_not_allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(req.method!=='POST')return json({error:'method_not_allowed'},405,headers);try{return json(await handler(req,await body(req)),200,headers);}catch(e){const code=e instanceof Error?e.message:'request_failed';const known=['unauthorized','forbidden','invalid_init','expired_init','invalid_signature','invalid_hash','duplicate_field','invalid_identity','login_replayed','invalid_state','sales_disabled','pending_order','already_pro','subscription_exists','no_subscription','invalid_request','invalid_promo','not_linked','telegram_api_error','ticket_not_found','ticket_limit','ticket_resolved','message_limit','rate_limited','account_create_failed','session_failed','identity_conflict','server_configuration'];console.warn('filelab request rejected',known.includes(code)?code:'request_failed');return json({error:known.includes(code)?code:'request_failed'},code==='unauthorized'?401:code==='forbidden'?403:code==='ticket_not_found'?404:code==='rate_limited'?429:['server_configuration','account_create_failed','session_failed','identity_conflict'].includes(code)?503:400,headers);}};}
 
 const jwks=createRemoteJWKSet(new URL('https://oauth.telegram.org/.well-known/jwks.json'));
+function authFailure(stage:string,error:{code?:string}|null|undefined):never{const code=error?.code||'unknown';console.error('telegram-auth:',stage,/^[a-z0-9_]{1,64}$/.test(code)?code:'unknown');throw new Error(stage);}
 async function sessionFor(id:number,name:string){
- const db=admin();const email=`tg-${hex(await hmac(env('FILELAB_IDENTITY_SECRET'),String(id))).slice(0,48)}@login.filelab.invalid`;
+ const db=admin();let email=`tg-${hex(await hmac(env('FILELAB_IDENTITY_SECRET'),String(id))).slice(0,48)}@login.filelab.invalid`;
  let account=checked(await db.from('telegram_accounts').select('user_id').eq('telegram_id',id).maybeSingle());
+ if(account){const existing=await db.auth.admin.getUserById(account.user_id);if(existing.error||!existing.data.user?.email)authFailure('identity_conflict',existing.error);if(existing.data.user.app_metadata.filelab_telegram_id!==String(id))throw new Error('identity_conflict');email=existing.data.user.email;}
  if(!account){
-  const created=await db.auth.admin.createUser({email,email_confirm:true,app_metadata:{filelab_telegram_id:String(id)}});
-  if(created.error && !['email_exists','user_already_exists'].includes(created.error.code||''))throw new Error('account_create_failed');
+  const metadata={filelab_telegram_id:String(id)};
+  let created=await db.auth.admin.createUser({email,email_confirm:true,app_metadata:metadata});
+  // Some Auth deployments reject reserved domains. Use the configured app host only for new identities.
+  if(created.error?.code==='email_address_invalid'){
+   email=email.replace(/@.*$/,`@${new URL(appUrl()).hostname}`);
+   created=await db.auth.admin.createUser({email,email_confirm:true,app_metadata:metadata});
+  }
+  if(created.error&&!['email_exists','user_already_exists'].includes(created.error.code||''))authFailure('account_create_failed',created.error);
  }
- const generated=checked(await db.auth.admin.generateLink({type:'magiclink',email}));
+
+ const linkResult=await db.auth.admin.generateLink({type:'magiclink',email});if(linkResult.error)authFailure('session_failed',linkResult.error);const generated=linkResult.data;
  if(!generated.user||!generated.properties)throw new Error('session_failed');
  if(generated.user.app_metadata.filelab_telegram_id!==String(id)|| (account&&generated.user.id!==account.user_id))throw new Error('identity_conflict');
  if(!account){const inserted=await db.from('telegram_accounts').upsert({telegram_id:id,user_id:generated.user.id,display_name:name},{onConflict:'telegram_id',ignoreDuplicates:true});if(inserted.error)throw new Error('identity_conflict');account=checked(await db.from('telegram_accounts').select('user_id').eq('telegram_id',id).single());if(!account||account.user_id!==generated.user.id)throw new Error('identity_conflict');}
  if(!account)throw new Error('identity_conflict');
  checked(await db.from('telegram_accounts').update({display_name:name}).eq('user_id',account.user_id));
- const result=checked(await publicAuth().auth.verifyOtp({token_hash:generated.properties.hashed_token,type:'email'}));if(!result.session||result.user?.id!==account.user_id)throw new Error('session_failed');
+ const verifiedOtp=await publicAuth().auth.verifyOtp({token_hash:generated.properties.hashed_token,type:'email'});if(verifiedOtp.error)authFailure('session_failed',verifiedOtp.error);const result=verifiedOtp.data;if(!result.session||result.user?.id!==account.user_id)throw new Error('session_failed');
  return {access_token:result.session.access_token,refresh_token:result.session.refresh_token};
 }
 Deno.serve(browser(async(_req,data)=>{
@@ -56,7 +65,7 @@ Deno.serve(browser(async(_req,data)=>{
   const verified=await verifyInitData(data.initData,env('TELEGRAM_BOT_TOKEN'));
   checked(await db.from('filelab_login_replay').delete().lt('expires_at',new Date().toISOString()));
   const claim=await db.from('filelab_login_replay').insert({hash:verified.hash,expires_at:new Date(Date.now()+360000).toISOString()});if(claim.error)throw new Error(claim.error.code==='23505'?'login_replayed':'database_error');
-  return sessionFor(verified.id,verified.name);
+  try{return await sessionFor(verified.id,verified.name);}catch(e){await db.from('filelab_login_replay').delete().eq('hash',verified.hash);throw e;}
  }
  if(data.action==='oidc-start'){
   if(Deno.env.get('TELEGRAM_TEST_ENV')==='true')throw new Error('invalid_request');

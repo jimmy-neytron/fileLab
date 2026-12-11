@@ -3,7 +3,7 @@ import {computed,onMounted,ref,watch} from 'vue';
 import {ArrowLeft,Headphones,MessageSquare,Plus,RefreshCw,Send,ChevronLeft,ChevronRight} from 'lucide-vue-next';
 import {api,friendly} from '../core/telegram';
 import UiSelect from './UiSelect.vue';
-const props=withDefaults(defineProps<{signedIn:boolean;ready:boolean;staff?:boolean;loginBusy?:boolean;loginError?:string}>(),{staff:false,loginBusy:false,loginError:''});
+const props=withDefaults(defineProps<{signedIn:boolean;ready:boolean;staff?:boolean;inTelegram?:boolean;loginBusy?:boolean;loginError?:string}>(),{staff:false,inTelegram:false,loginBusy:false,loginError:''});
 const emit=defineEmits<{login:[];back:[]}>();
 const categories=[{value:0,label:'Оплата и подписка',id:'payment'},{value:1,label:'Работа с файлами',id:'technical'},{value:2,label:'Аккаунт',id:'account'},{value:3,label:'Предложение',id:'feedback'},{value:4,label:'Другое',id:'other'}] as const;
 const statusLabels={open:'Ожидает ответа',waiting_user:props.staff?'Ожидает пользователя':'Ответ получен',resolved:'Закрыто'} as const;
@@ -35,7 +35,7 @@ onMounted(()=>{if(props.signedIn)void reload();});watch(()=>props.signedIn,v=>{i
 <template>
  <div class="intro"><div><div class="eyebrow">{{staff?'УПРАВЛЕНИЕ':'ПОМОЩЬ'}}</div><h1>{{staff?'Обращения пользователей':'Поддержка'}}</h1><p>{{staff?'Отвечайте на вопросы и отслеживайте открытые обращения.':'Поможем разобраться с FileLab, подпиской и работой с файлами.'}}</p></div><div class="support-actions"><button v-if="staff" class="secondary" @click="emit('back')"><ArrowLeft :size="17"/>Управление</button><button v-if="signedIn" class="secondary" :disabled="busy" @click="reload"><RefreshCw :size="16"/>Обновить</button><button v-if="signedIn&&!staff" class="primary" :disabled="busy" @click="start"><Plus :size="17"/>Новое обращение</button></div></div>
  <section v-if="!ready" class="panel"><p>Загружаем ваш аккаунт…</p></section>
- <section v-else-if="!signedIn" class="panel support-login"><Headphones :size="32"/><h2>Войдите, чтобы написать нам</h2><p>Ваши обращения и ответы сохраняются в аккаунте. Поддержка доступна на любом тарифе.</p><button class="primary" :disabled="loginBusy" @click="emit('login')"><Send :size="17"/>Войти через Telegram</button><p v-if="loginError" role="alert">{{loginError}}</p></section>
+ <section v-else-if="!signedIn" class="panel support-login"><Headphones :size="32"/><h2>{{inTelegram?'Подключите аккаунт':'Войдите, чтобы написать нам'}}</h2><p>Ваши обращения и ответы сохраняются в аккаунте. Поддержка доступна на любом тарифе.</p><button class="primary" :disabled="loginBusy" @click="emit('login')"><Send :size="17"/>{{inTelegram?'Повторить подключение':'Войти через Telegram'}}</button><p v-if="loginError" role="alert">{{loginError}}</p></section>
  <template v-else>
   <p v-if="error" class="notice support-error" role="alert">{{error}}</p><p v-if="notice" class="notice" role="status">{{notice}}</p>
   <div class="support-grid" :class="{'support-detail-open':creating||selected}">

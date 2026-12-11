@@ -4,24 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="160ac30b-c672-44fa-be86-84a635583a66" name="Changes" comment="test">
-      <change beforePath="$PROJECT_DIR$/.github/workflows/verify.yml" beforeDir="false" afterPath="$PROJECT_DIR$/.github/workflows/verify.yml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+    <list default="true" id="160ac30b-c672-44fa-be86-84a635583a66" name="Changes" comment="feat">
+      <change afterPath="$PROJECT_DIR$/.env.telegram.example" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/netlify.toml" beforeDir="false" afterPath="$PROJECT_DIR$/netlify.toml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/sw.js" beforeDir="false" afterPath="$PROJECT_DIR$/public/sw.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/App.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/App.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/CompareView.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/CompareView.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/ToolOptions.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/ToolOptions.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/UiSelect.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/UiSelect.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/core/cloud.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/core/cloud.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/core/types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/core/types.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/core/utils.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/core/utils.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/e2e/filelab.spec.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/e2e/filelab.spec.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -97,7 +82,7 @@
       <workItem from="1796772268563" duration="312000" />
       <workItem from="1796772740598" duration="3218000" />
       <workItem from="1796815177293" duration="17000" />
-      <workItem from="1796993940156" duration="3211000" />
+      <workItem from="1796993940156" duration="4835000" />
     </task>
     <task id="LOCAL-00001" summary="test">
       <option name="closed" value="true" />
@@ -107,7 +92,23 @@
       <option name="project" value="LOCAL" />
       <updated>1796775602350</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="feat">
+      <option name="closed" value="true" />
+      <created>1796997205174</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1796997205174</updated>
+    </task>
+    <task id="LOCAL-00003" summary="feat">
+      <option name="closed" value="true" />
+      <created>1796997876377</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1796997876377</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -126,6 +127,7 @@
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="test" />
-    <option name="LAST_COMMIT_MESSAGE" value="test" />
+    <MESSAGE value="feat" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat" />
   </component>
 </project>
