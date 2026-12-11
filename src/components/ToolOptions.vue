@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiCheckbox from './UiCheckbox.vue';
 import { computed } from 'vue';
 import UiSelect from './UiSelect.vue';
 import {formats} from '../core/catalog';
@@ -24,7 +25,7 @@ const value=(e:Event)=>(e.target as HTMLInputElement).value;
   <template v-if="tool==='video'">
    <div class="field"><label id="height-label" for="height">Разрешение (максимальная высота)</label><UiSelect id="height" :model-value="o.videoHeight" :options="[{value:0,label:'Оригинальное'},{value:1080,label:'1080p'},{value:720,label:'720p'},{value:480,label:'480p'},{value:360,label:'360p'}]" @update:model-value="set('videoHeight',$event)"/></div>
    <div class="field"><label id="fps-label" for="fps">Частота кадров <button v-if="!pro" class="inline-pro" @click="emit('upgrade')">PRO</button></label><UiSelect id="fps" :disabled="!pro" :model-value="o.fps" :options="[{value:0,label:'Авто (GIF: 15)'},{value:15,label:'15 FPS'},{value:24,label:'24 FPS'},{value:30,label:'30 FPS'},{value:60,label:'60 FPS'}]" @update:model-value="set('fps',$event)"/></div>
-   <label class="check" v-if="o.format!=='gif'"><input type="checkbox" :checked="o.mute" @change="set('mute',($event.target as HTMLInputElement).checked)"/> Удалить аудиодорожку</label>
+   <UiCheckbox v-if="o.format!=='gif'" :model-value="o.mute" @update:model-value="set('mute',$event)">Удалить аудиодорожку</UiCheckbox>
   </template>
   <div v-if="tool==='audio'&&['mp3','ogg'].includes(o.format)" class="field"><label id="bitrate-label" for="bitrate">Битрейт <button v-if="!pro" class="inline-pro" @click="emit('upgrade')">PRO</button></label><UiSelect id="bitrate" :disabled="!pro" :model-value="o.bitrate" :options="[{value:96,label:'96 кбит/с'},{value:128,label:'128 кбит/с'},{value:192,label:'192 кбит/с'},{value:256,label:'256 кбит/с'},{value:320,label:'320 кбит/с'}]" @update:model-value="set('bitrate',$event)"/></div>
   <div v-if="tool==='audio'||tool==='video'" class="field"><label>Обрезка (секунды)</label><div class="two"><div><small>Начало</small><input aria-label="Начало" type="number" min="0" step="0.1" :value="o.start" @input="set('start',Math.max(0,number($event)))"/></div><div><small>Конец (0 — до конца)</small><input aria-label="Конец" type="number" min="0" step="0.1" :value="o.end" @input="set('end',Math.max(0,number($event)))"/></div></div><small>При первой обработке может потребоваться загрузка дополнительных компонентов. Оставьте вкладку открытой до завершения.</small></div>

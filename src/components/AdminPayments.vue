@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import {computed,nextTick,onMounted,ref} from 'vue';
+import {Search,RefreshCw,Star,ChevronLeft,ChevronRight,RotateCcw,AlertCircle,X} from 'lucide-vue-next';
+import {api,friendly} from '../core/telegram';
+import UiSelect from './UiSelect.vue';
+import UiCheckbox from './UiCheckbox.vue';
+const props=defineProps<{ticketId?:string}>();
+const emit=defineEmits<{changed:[]}>();
+type Payment={charge_id:string;stars:number;paid_at:string;expires_at:string;order_id:string;telegram_id:string;display_name:string;status:'paid'|'refunded'|'review';canceled:boolean;pro_until:string|null;reason:string|null;ticket_id:string|null;requested_at:string|null;requested_by:string|null};
+const rows=ref<Payment[]>([]),query=ref(''),status=ref(0),from=ref(''),to=ref(''),page=ref(0),hasMore=ref(false),busy=ref(false),error=ref(''),notice=ref('');
+const balance=ref<{balance:number;nanostars:number;test:boolean}>(),balanceError=ref(''),balanceBusy=ref(false);
+const dialog=ref<HTMLDialogElement>(),selection=ref<Payment>(),reason=ref(''),confirmed=ref(false),submitting=ref(false);
+const statuses=[{value:0,label:'Все статусы'},{value:1,label:'Оплачены'},{value:2,label:'Возвращены'},{value:3,label:'Требуют сверки'}];
+const labels={paid:'Оплачен',refunded:'Возвращён',review:'Требует сверки'};
+const date=(v:string|null)=>v?new Date(v).toLocaleString('ru-RU'):'—';
+const valid=computed(()=>reason.value.trim().length>=3&&reason.value.trim().length<=500&&confirmed.value);
+const uid=props.ticketId||'overview';
+async function load(reset=false){if(busy.value)return;busy.value=true;error.value='';if(reset)page.value=0;try{if(from.value&&to.value&&from.value>to.value)throw new Error('date');const until=to.value?new Date(`${to.value}T00:00:00`):null;if(until)until.setDate(until.getDate()+1);const r=await api<{payments:Payment[];hasMore:boolean}>('billing',{action:'admin-payments',query:query.value.trim(),status:['all','paid','refunded','review'][status.value],from:from.value?new Date(`${from.value}T00:00:00`).toISOString():null,to:until?.toISOString()??null,page:page.value,ticketId:props.ticketId??null},true);rows.value=r.payments;hasMore.value=r.hasMore;}catch(e){error.value=e instanceof Error&&e.message==='date'?'Дата начала не может быть позже даты окончания.':friendly(e);rows.value=[];hasMore.value=false;}finally{busy.value=false;}}
+async function loadBalance(){if(balanceBusy.value)return;balanceBusy.value=true;balanceError.value='';try{balance.value=await api('billing',{action:'admin-balance'},true);}catch(e){balanceError.value=friendly(e);}finally{balanceBusy.value=false;}}
+function move(delta:number){if(busy.value)return;page.value+=delta;void load();}
+async function open(p:Payment){selection.value=p;reason.value='';confirmed.value=false;await nextTick();dialog.value?.showModal();}
+function close(){if(!submitting.value)dialog.value?.close();}
+async function refund(){if(!selection.value||!valid.value||submitting.value)return;submitting.value=true;notice.value='';error.value='';const chargeId=selection.value.charge_id;try{await api('billing',{action:'admin-refund',chargeId,reason:reason.value.trim(),ticketId:props.ticketId??null},true);notice.value='Возврат подтверждён. Доступ к Pro пересчитан.';emit('changed');}catch(e){notice.value=friendly(e);}finally{submitting.value=false;dialog.value?.close();await load();if(!props.ticketId)void loadBalance();}}
+async function reconcile(p:Payment){if(busy.value)return;busy.value=true;notice.value='';try{const r=await api<{ok:boolean}>('billing',{action:'admin-refund-reconcile',chargeId:p.charge_id},true);notice.value=r.ok?'Возврат подтверждён.':'Подтверждение не найдено среди последних 100 транзакций. Не отправляйте повторный возврат; проверьте историю Telegram.';if(r.ok)emit('changed');}catch(e){notice.value=friendly(e);}finally{busy.value=false;await load();}}
+onMounted(()=>{void load();if(!props.ticketId)void loadBalance();});
+</script>
+<template>
+ <section class="payment-panel" :class="{'panel':!ticketId}">
+  <div class="payment-heading"><div><h2>{{ticketId?'Платежи автора обращения':'Платежи и возвраты'}}</h2><p>Проверяйте плательщика и статус перед возвратом.</p></div><button class="secondary compact" :disabled="busy" @click="load()"><RefreshCw :size="15"/>Обновить</button></div>
+  <div v-if="!ticketId" class="balance-box"><Star :size="23"/><div><small>Баланс бота {{balance?.test?'· тестовый':''}}</small><strong>{{balance?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:9}).format(balance.balance+balance.nanostars/1e9):'—'}} Stars</strong><small v-if="balanceError">{{balanceError}}</small></div><button class="icon-button" :disabled="balanceBusy" aria-label="Обновить баланс" @click="loadBalance"><RefreshCw :size="16"/></button></div>
+  <form class="payment-filters" @submit.prevent="load(true)">
+   <label class="payment-search">Поиск<input v-model="query" maxlength="256" placeholder="Telegram ID, имя или ID платежа" :disabled="busy"/></label>
+   <label :for="`payment-status-${uid}`">Статус<UiSelect :id="`payment-status-${uid}`" v-model="status" :options="statuses" :disabled="busy"/></label>
+   <label>Дата с<input v-model="from" type="date" :disabled="busy"/></label><label>Дата по<input v-model="to" type="date" :disabled="busy"/></label>
+   <button class="primary" :disabled="busy"><Search :size="16"/>Найти</button>
+  </form>
+  <p v-if="notice" class="notice" role="status">{{notice}}</p><p v-if="error" role="alert" class="notice">{{error}}</p>
+  <p v-if="busy&&!rows.length">Загружаем платежи…</p><p v-else-if="!rows.length&&!error" class="payment-empty">Платежи не найдены.</p>
+  <article v-for="p in rows" :key="p.charge_id" class="payment-row"><div class="payment-person"><b>{{p.display_name||'Пользователь Telegram'}}</b><small>Telegram ID: {{p.telegram_id}}</small><small>Pro до: {{date(p.pro_until)}}</small></div><div class="payment-meta"><b>{{p.stars}} Stars</b><small>{{date(p.paid_at)}}</small><span class="pill payment-status" :data-status="p.status">{{labels[p.status]}}</span></div><button v-if="p.status==='paid'" class="secondary compact refund-action" :disabled="busy||submitting" @click="open(p)"><RotateCcw :size="15"/>Возврат</button><button v-else-if="p.status==='review'" class="secondary compact" :disabled="busy" @click="reconcile(p)">Сверить</button><details class="payment-details"><summary>Детали платежа</summary><small>ID транзакции: {{p.charge_id}}</small><small>Заказ: {{p.order_id}}</small><small>Оплаченный период до: {{date(p.expires_at)}}</small><small>Автопродление: {{p.canceled?'отключено':'не отменено в FileLab'}}</small><small v-if="p.reason">Причина возврата: {{p.reason}}</small><small v-if="p.requested_at">Запрос возврата: {{date(p.requested_at)}} · {{p.requested_by}}</small><small v-if="p.ticket_id">Обращение: {{p.ticket_id}}</small></details></article>
+  <div v-if="page||hasMore" class="support-actions"><button class="secondary compact" :disabled="busy||!page" aria-label="Предыдущая страница" @click="move(-1)"><ChevronLeft :size="16"/></button><small>Страница {{page+1}}</small><button class="secondary compact" :disabled="busy||!hasMore" aria-label="Следующая страница" @click="move(1)"><ChevronRight :size="16"/></button></div>
+ </section>
+ <Teleport to="body"><dialog ref="dialog" class="refund-dialog" :aria-labelledby="`refund-title-${uid}`" @cancel="submitting&&$event.preventDefault()"><form v-if="selection" @submit.prevent="refund"><div class="payment-heading"><div class="refund-icon"><AlertCircle :size="24"/></div><button type="button" class="icon-button" aria-label="Закрыть" :disabled="submitting" @click="close"><X :size="18"/></button></div><h2 :id="`refund-title-${uid}`">Вернуть {{selection.stars}} Stars?</h2><div class="refund-recipient"><b>{{selection.display_name||'Пользователь Telegram'}}</b><small>Telegram ID: {{selection.telegram_id}}</small><small>Платёж от {{date(selection.paid_at)}}</small></div><p>Будет возвращена полная сумма выбранного платежа. Активное автопродление будет отключено, срок Pro — пересчитан. Действие нельзя отменить.</p><label>Причина возврата<textarea v-model="reason" minlength="3" maxlength="500" required rows="3" :disabled="submitting" placeholder="Например, обращение о повторной оплате"/></label><UiCheckbox v-model="confirmed" :disabled="submitting">Я проверил плательщика и сумму возврата.</UiCheckbox><div class="support-actions"><button type="button" class="secondary" :disabled="submitting" @click="close">Отмена</button><button class="refund-confirm" :disabled="!valid||submitting">{{submitting?'Выполняем возврат…':'Подтвердить возврат'}}</button></div></form></dialog></Teleport>
+</template>

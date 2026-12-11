@@ -1,5 +1,6 @@
 import {admin,appUrl,bot,browser,checked,env,user} from '../_shared/server.ts';
 import {uuid,telegramId,randomToken,sha256,hex} from '../_shared/security.ts';
+import {paymentFilter,refundInput,accountInput,matchesRefund} from '../_shared/admin-validation.ts';
 const adminIds=()=>new Set((Deno.env.get('FILELAB_ADMIN_TELEGRAM_IDS')||'').split(',').map(v=>v.trim()).filter(Boolean));
 Deno.serve(browser(async(req,data)=>{
  const db=admin();const plan=checked(await db.from('filelab_plans').select('stars,enabled,announcement').eq('id','pro').single());
@@ -30,6 +31,23 @@ Deno.serve(browser(async(req,data)=>{
  }
  if(typeof data.action==='string'&&data.action.startsWith('admin-')){
   if(!isAdmin)throw new Error('forbidden');
+  if(!checked(await db.rpc('filelab_rate_allow',{p_bucket:`admin:${u.id}`,p_limit:90})))throw new Error('rate_limited');
+  if(data.action==='admin-payments'){const rows=checked(await db.rpc('filelab_admin_payments',paymentFilter(data))) as any[];return {payments:rows.slice(0,30),hasMore:rows.length>30};}
+  if(data.action==='admin-balance'){const balance=await bot('getMyStarBalance',{});return {balance:balance.amount,nanostars:balance.nanostar_amount??0,test:Deno.env.get('TELEGRAM_TEST_ENV')==='true'};}
+  if(data.action==='admin-find-account'){
+   const account=checked(await db.from('telegram_accounts').select('user_id,telegram_id,display_name,created_at').eq('telegram_id',accountInput(data)).maybeSingle());
+   if(!account)return {account:null};const [entitlement,gift]=await Promise.all([db.rpc('filelab_pro_until',{p_user:account.user_id}),db.from('filelab_grants').select('expires_at').eq('user_id',account.user_id).maybeSingle()]);return {account:{...account,telegram_id:String(account.telegram_id),pro_until:checked(entitlement),gift_until:checked(gift)?.expires_at??null}};
+  }
+  if(data.action==='admin-refund-reconcile'){
+   if(typeof data.chargeId!=='string'||data.chargeId.length>256)throw new Error('invalid_request');
+   const p=checked(await db.from('filelab_payments').select('*').eq('charge_id',data.chargeId).single());if(p.refunded)return {ok:true};
+   const claim=checked(await db.from('filelab_refund_requests').select('charge_id').eq('charge_id',p.charge_id).maybeSingle());if(!claim)throw new Error('invalid_request');
+   const o=checked(await db.from('filelab_orders').select('user_id').eq('id',p.order_id).single());const owner=checked(await db.from('telegram_accounts').select('telegram_id').eq('user_id',o.user_id).single());const tg=telegramId(owner.telegram_id);
+   const result=await bot('getStarTransactions',{offset:0,limit:100});if(!Array.isArray(result.transactions)||!result.transactions.some((t:unknown)=>matchesRefund(t,p.charge_id,tg,p.stars)))return {ok:false};
+   checked(await db.rpc('filelab_finish_refund',{p_actor:u.id,p_charge:p.charge_id,p_tg:tg,p_stars:p.stars,p_order:p.order_id}));return {ok:true};
+  }
+  if(data.action==='admin-audit'){const rows=checked(await db.from('filelab_admin_log').select('id,actor,action,details,created_at').order('id',{ascending:false}).limit(50));return {rows};}
+
   if(data.action==='admin-summary'){const [summary,accounts,payments]=await Promise.all([db.rpc('filelab_admin_summary'),db.from('telegram_accounts').select('user_id,telegram_id,display_name,created_at').order('created_at',{ascending:false}).limit(100),db.from('filelab_payments').select('charge_id,stars,paid_at,expires_at,refunded,order_id').order('paid_at',{ascending:false}).limit(100)]);return {summary:checked(summary),accounts:checked(accounts),payments:checked(payments),plan};}
   if(data.action==='admin-promo'){
    if(!Number.isInteger(data.days)||data.days<1||data.days>365)throw new Error('invalid_request');const code=randomToken();checked(await db.from('filelab_promos').insert({code_hash:hex(await sha256(code)),days:data.days,expires_at:new Date(Date.now()+30*86400000).toISOString(),created_by:u.id}));checked(await db.from('filelab_admin_log').insert({actor:u.id,action:data.action,details:{days:data.days}}));return {code};
@@ -42,9 +60,19 @@ Deno.serve(browser(async(req,data)=>{
   }else if(data.action==='admin-grant'){
    if(!uuid(data.userId)||!Number.isInteger(data.days)||data.days<0||data.days>365)throw new Error('invalid_request');if(data.days===0)checked(await db.from('filelab_grants').delete().eq('user_id',data.userId));else checked(await db.from('filelab_grants').upsert({user_id:data.userId,expires_at:new Date(Date.now()+data.days*86400000).toISOString()}));
   }else if(data.action==='admin-refund'){
-   if(typeof data.chargeId!=='string'||data.chargeId.length>256)throw new Error('invalid_request');const p=checked(await db.from('filelab_payments').select('*').eq('charge_id',data.chargeId).single());if(!p.refunded){const o=checked(await db.from('filelab_orders').select('*').eq('id',p.order_id).single());const owner=checked(await db.from('telegram_accounts').select('telegram_id').eq('user_id',o.user_id).single());if(o.first_charge&&!o.canceled){await bot('editUserStarSubscription',{user_id:telegramId(owner.telegram_id),telegram_payment_charge_id:o.first_charge,is_canceled:true});checked(await db.from('filelab_orders').update({canceled:true}).eq('id',o.id));}await bot('refundStarPayment',{user_id:telegramId(owner.telegram_id),telegram_payment_charge_id:p.charge_id});checked(await db.rpc('filelab_record_refund',{p_order:o.id,p_tg:owner.telegram_id,p_stars:p.stars,p_charge:p.charge_id}));}
+   const input=refundInput(data);const p=checked(await db.from('filelab_payments').select('*').eq('charge_id',input.charge).single());
+   if(p.refunded)return {ok:true};
+   const o=checked(await db.from('filelab_orders').select('*').eq('id',p.order_id).single());const owner=checked(await db.from('telegram_accounts').select('telegram_id').eq('user_id',o.user_id).single());const tg=telegramId(owner.telegram_id);
+   if(!checked(await db.rpc('filelab_claim_refund',{p_actor:u.id,p_charge:p.charge_id,p_reason:input.reason,p_ticket:input.ticket})))throw new Error('refund_review');
+   try{
+    if(o.first_charge&&!o.canceled){const active=checked(await db.from('filelab_payments').select('charge_id').eq('order_id',o.id).gt('expires_at',new Date().toISOString()).eq('refunded',false).limit(1));if(active.length){if(await bot('editUserStarSubscription',{user_id:tg,telegram_payment_charge_id:o.first_charge,is_canceled:true})!==true)throw new Error('telegram_api_error');checked(await db.from('filelab_orders').update({canceled:true}).eq('id',o.id));}}
+    if(await bot('refundStarPayment',{user_id:tg,telegram_payment_charge_id:p.charge_id})!==true)throw new Error('telegram_api_error');
+    checked(await db.rpc('filelab_finish_refund',{p_actor:u.id,p_charge:p.charge_id,p_tg:tg,p_stars:p.stars,p_order:o.id}));
+   }catch{await db.from('filelab_refund_requests').update({state:'review',updated_at:new Date().toISOString()}).eq('charge_id',p.charge_id).neq('state','confirmed');throw new Error('refund_review');}
+   try{await bot('sendMessage',{chat_id:tg,text:`FileLab: возвращено ${p.stars} Stars. Актуальный статус Pro доступен в профиле.`});}catch{/* best effort; refund already committed */}
+   return {ok:true};
   }else throw new Error('invalid_request');
-  checked(await db.from('filelab_admin_log').insert({actor:u.id,action:data.action,details:data}));return {ok:true};
+  checked(await db.from('filelab_admin_log').insert({actor:u.id,action:data.action,details:data.action==='admin-grant'?{userId:data.userId,days:data.days}:data.action==='admin-plan'?{stars:data.stars,enabled:data.enabled}:{}}));return {ok:true};
  }
  throw new Error('invalid_request');
 }));
