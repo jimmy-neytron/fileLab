@@ -4,7 +4,7 @@ import {buildMediaArgs} from '../src/core/media-args.ts';
 import {defaults} from '../src/core/catalog.ts';
 test('MP4 retains optional audio, maps video, sets resolution and trim',()=>{
  const args=buildMediaArgs('input.mov','output.mp4','video',{...defaults('video'),videoHeight:720,fps:24,start:1,end:3});
- assert.ok(args.includes('0:a:0?'));assert.ok(args.includes('libx264'));assert.ok(args.includes('scale=-2:trunc(min(ih\\,720)/2)*2,fps=24'));assert.equal(args[args.indexOf('-t')+1],'2');
+ assert.ok(args.includes('0:a:0?'));assert.ok(args.includes('libx264'));assert.ok(args.includes('scale=-2:max(2\\,trunc(min(ih\\,720)/2)*2),fps=24'));assert.equal(args[args.indexOf('-t')+1],'2');
 });
 test('muted WebM and GIF do not retain audio',()=>{
  for(const format of ['webm','gif']){const args=buildMediaArgs('input.mov',`output.${format}`,'video',{...defaults('video'),format,mute:true});assert.ok(args.includes('-an'));assert.ok(!args.includes('0:a:0?'));}

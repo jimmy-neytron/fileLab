@@ -1,9 +1,9 @@
 import type { Options, ToolId } from './types';
 export const tools = [
- {id:'images',name:'Изображения',short:'Фото',description:'Уменьшайте размер изображений, меняйте разрешение и формат.',formats:'JPG · PNG · WEBP',accept:'image/*,.avif,.bmp',tone:'purple',icon:'Image',action:'Оптимизировать фото'},
- {id:'video',name:'Видео',short:'Видео',description:'Сжимайте видео, меняйте разрешение и обрезайте лишнее.',formats:'MP4 · WEBM · GIF',accept:'video/*,.mov,.mkv,.avi,.m4v',tone:'blue',icon:'Film',action:'Сжать видео'},
+ {id:'images',name:'Изображения',short:'Фото',description:'Уменьшайте размер изображений, меняйте разрешение и формат.',formats:'JPG · PNG · WEBP',accept:'image/jpeg,image/png,image/webp,image/avif,image/bmp,image/gif,image/x-icon,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.avif,.bmp,.gif,.ico',tone:'purple',icon:'Image',action:'Оптимизировать фото'},
+ {id:'video',name:'Видео',short:'Видео',description:'Сжимайте видео, меняйте разрешение и обрезайте лишнее.',formats:'MP4 · WEBM · GIF',accept:'video/*,.mov,.mkv,.avi,.m4v,.gif,.mpeg,.mpg,.3gp,.ts,.mts,.m2ts,.flv,.ogv,.wmv',tone:'blue',icon:'Film',action:'Сжать видео'},
  {id:'fonts',name:'Шрифты',short:'Шрифты',description:'Преобразуйте шрифты в форматы для сайтов и приложений.',formats:'TTF · OTF · WOFF · WOFF2',accept:'.ttf,.otf,.woff,.woff2',tone:'orange',icon:'Type',action:'Конвертировать шрифты'},
- {id:'audio',name:'Аудио',short:'Аудио',description:'Меняйте формат аудио, обрезайте записи и извлекайте звук из видео.',formats:'MP3 · WAV · OGG · FLAC',accept:'audio/*,video/*,.flac,.m4a,.aac,.mov,.mkv',tone:'pink',icon:'Music2',action:'Обработать аудио'},
+ {id:'audio',name:'Аудио',short:'Аудио',description:'Меняйте формат аудио, обрезайте записи и извлекайте звук из видео.',formats:'MP3 · WAV · OGG · FLAC',accept:'audio/*,video/*,.flac,.m4a,.aac,.mov,.mkv,.avi,.opus,.aiff,.wma,.amr',tone:'pink',icon:'Music2',action:'Обработать аудио'},
  {id:'pdf',name:'PDF',short:'PDF',description:'Объединяйте документы и сохраняйте нужные страницы.',formats:'PDF',accept:'.pdf',tone:'red',icon:'FileText',action:'Обработать PDF'},
  {id:'archives',name:'Архивы',short:'Архивы',description:'Собирайте несколько файлов в один ZIP-архив.',formats:'ZIP',accept:'',tone:'green',icon:'Archive',action:'Создать архив'},
  {id:'svg',name:'SVG',short:'SVG',description:'Уменьшайте размер векторной графики.',formats:'SVG',accept:'.svg',tone:'teal',icon:'Shapes',action:'Оптимизировать SVG'},

@@ -4,6 +4,7 @@ import { Maximize2,X,Download } from 'lucide-vue-next';
 import { formatBytes,savings,download,extension,canShareFile,shareFile } from '../core/utils';
 import type {ToolId} from '../core/types';
 import PreviewPane from './PreviewPane.vue';
+import {imageSource} from '../core/file-formats';
 const props=defineProps<{original:File;result:Blob;name:string;tool:ToolId}>();
 const dialog=ref<HTMLDialogElement>(),trigger=ref<HTMLButtonElement>();const expanded=ref(false),mode=ref<'both'|'before'|'after'|'split'>('both'),position=ref(50);
 const sample=ref('Съешь ещё этих мягких французских булок.\nThe quick brown fox jumps over the lazy dog.\n0123456789'),size=ref(28);
@@ -16,7 +17,7 @@ const originalKind=computed(()=>kind(props.original,props.original.name,true)),r
 const modes=computed<{value:'both'|'before'|'after'|'split';label:string}[]>(()=>[{value:'both',label:'До и после'},{value:'before',label:'Оригинал'},{value:'after',label:'Результат'},...(canSplit.value?[{value:'split' as const,label:'Шторка'}]:[])]);
 const before=ref(''),after=ref(''),splitError=ref(false);
 function release(){if(before.value)URL.revokeObjectURL(before.value);if(after.value)URL.revokeObjectURL(after.value);before.value='';after.value='';}
-watch(()=>[props.original,props.result,mode.value,expanded.value] as const,()=>{release();splitError.value=false;if((!expanded.value||mode.value==='split')&&canSplit.value){before.value=URL.createObjectURL(props.original);after.value=URL.createObjectURL(props.result);}},{immediate:true});
+watch(()=>[props.original,props.result,mode.value,expanded.value] as const,()=>{release();splitError.value=false;if((!expanded.value||mode.value==='split')&&canSplit.value){before.value=URL.createObjectURL(imageSource(props.original,props.original.name));after.value=URL.createObjectURL(imageSource(props.result,props.name));}},{immediate:true});
 let oldOverflow='';let locked=false;
 async function open(){expanded.value=true;mode.value='both';await nextTick();if(!dialog.value||!expanded.value)return;oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';locked=true;dialog.value.showModal();}
 function restore(){expanded.value=false;mode.value='both';if(locked){document.body.style.overflow=oldOverflow;locked=false;}void nextTick(()=>trigger.value?.focus());}

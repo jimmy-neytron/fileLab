@@ -40,7 +40,7 @@ test('dashboard, navigation, mobile, both themes and dropdown keyboard', async (
 
 test('images: batch, download, ZIP, history, presets, reload', async ({page})=>{
   await page.goto('/');const bytes=await png(page);await input(page).setInputFiles([file('a.png','image/png',bytes),file('b.png','image/png',bytes)]);
-  await expect(page).toHaveURL(/#images$/);await select(page,'maxside','400 px');
+  await expect(page).toHaveURL(/\/images$/);await select(page,'maxside','400 px');
   await start(page).click();await done(page,2);const result=await download(page);expect(result.name).toBe('a.webp');expect(result.bytes.subarray(8,12).toString()).toBe('WEBP');
   await expect(page.getByAltText('Обработанное изображение')).toBeVisible();
   await page.getByTitle('На весь экран').click();const modal=page.getByRole('dialog',{name:'Полноэкранное сравнение'});await expect(modal).toBeVisible();await modal.getByRole('button',{name:'Шторка'}).click();await expect(modal.getByRole('slider',{name:'Граница сравнения'})).toBeVisible();await modal.getByRole('button',{name:'Оригинал',exact:true}).click();await expect(modal.getByAltText('Исходное изображение')).toBeVisible();await expect(modal.getByAltText('Обработанное изображение')).toHaveCount(0);await page.keyboard.press('Escape');await expect(modal).toHaveCount(0);

@@ -5,6 +5,8 @@ import type {FFmpeg} from '@ffmpeg/ffmpeg';
 let engine:FFmpeg|undefined;
 const mime:Record<string,string>={mp4:'video/mp4',webm:'video/webm',gif:'image/gif',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac'};
 export async function processMedia(file:File,tool:ToolId,o:Options,signal:AbortSignal,progress:(p:number,m:string)=>void):Promise<Result>{
+  if(!mime[o.format])throw new Error('Выходной формат не поддерживается.');
+  signal.throwIfAborted();
   const {FFmpeg}=await import('@ffmpeg/ffmpeg');const {fetchFile}=await import('@ffmpeg/util');signal.throwIfAborted();
   if(!engine)engine=new FFmpeg();const ff=engine;
   const abort=()=>{ff.terminate();if(engine===ff)engine=undefined;};signal.addEventListener('abort',abort,{once:true});
@@ -24,7 +26,7 @@ export async function processMedia(file:File,tool:ToolId,o:Options,signal:AbortS
       const wasmURL=objectURL(parts,'application/wasm');parts=[];signal.throwIfAborted();await ff.load({coreURL,wasmURL});
     }
     signal.throwIfAborted();ff.on('progress',onProgress);ff.on('log',onLog);
-    const ext=extension(file.name).replace(/[^a-z0-9]/g,'')||'bin';input=`input.${ext}`;output=`output.${o.format}`;await ff.writeFile(input,await fetchFile(file));signal.throwIfAborted();
+    const ext=extension(file.name).replace(/[^a-z0-9]/g,'')||'bin';input=`input.${ext}`;output=`output.${o.format}`;const inputBytes=await fetchFile(file);signal.throwIfAborted();await ff.writeFile(input,inputBytes);signal.throwIfAborted();
     const args=buildMediaArgs(input,output,tool,o);const code=await ff.exec(args);signal.throwIfAborted();if(code!==0)throw new Error('FFmpeg: '+(logs.slice(-4).join(' · ')||'Не удалось обработать файл. Проверьте формат и дорожки.'));const bytes=await ff.readFile(output);if(typeof bytes==='string'||!bytes.byteLength)throw new Error('FFmpeg вернул пустой результат.');const blob=new Blob([new Uint8Array(bytes)],{type:mime[o.format]});return {name:outputName(file.name,o.format),blob,inputBytes:file.size,note:'Готово'};
   }catch(e){if(signal.aborted)throw new DOMException('Отменено','AbortError');if(!ff.loaded){ff.terminate();if(engine===ff)engine=undefined;}throw e;}
   finally{signal.removeEventListener('abort',abort);if(ff.loaded&&engine===ff){ff.off('progress',onProgress);ff.off('log',onLog);for(const name of [input,output])if(name)await ff.deleteFile(name).catch(()=>{});}urls.forEach(URL.revokeObjectURL);}

@@ -3,16 +3,19 @@ import UiCheckbox from './UiCheckbox.vue';
 import { computed } from 'vue';
 import UiSelect from './UiSelect.vue';
 import {formats} from '../core/catalog';
+import {availableImageFormats} from '../core/processing-options';
 import type {Options,ToolId} from '../core/types';
 const props=defineProps<{tool:ToolId;modelValue:Options;pro?:boolean}>();const emit=defineEmits<{(e:'update:modelValue',v:Options):void;(e:'upgrade'):void}>();
 function set<K extends keyof Options>(key:K,value:Options[K]){if(!props.pro&&['targetKB','fps','bitrate'].includes(key)){emit('upgrade');return;}emit('update:modelValue',{...props.modelValue,[key]:value});}
 const o=computed(()=>props.modelValue);
+const imageFormats=availableImageFormats();
+const outputFormats=computed(()=>props.tool==='images'?imageFormats:formats[props.tool]);
 const number=(e:Event)=>Number((e.target as HTMLInputElement).value)||0;
 const value=(e:Event)=>(e.target as HTMLInputElement).value;
 </script>
 <template>
  <div class="options">
-  <div v-if="formats[tool].length>1" class="field"><label>Формат результата</label><div class="segments"><button v-for="f in formats[tool]" :key="f" :class="{active:o.format===f}" @click="set('format',f)">{{f==='sfnt'?'Авто TTF/OTF':f.toUpperCase()}}</button></div></div>
+  <div v-if="outputFormats.length>1" class="field"><label>Формат результата</label><div class="segments"><button v-for="f in outputFormats" :key="f" :class="{active:o.format===f}" @click="set('format',f)">{{f==='sfnt'?'Авто TTF/OTF':f.toUpperCase()}}</button></div></div>
   <template v-if="tool==='images'||tool==='video'">
    <div v-if="o.format!=='png'&&o.format!=='gif'" class="field"><label>Качество <b>{{o.quality}}%</b></label><input type="range" min="5" max="100" :value="o.quality" @input="set('quality',number($event))"/><div class="range-label"><span>Меньший размер</span><span>Лучшее качество</span></div></div>
   </template>

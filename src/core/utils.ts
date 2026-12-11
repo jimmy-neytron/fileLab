@@ -25,7 +25,8 @@ export function productError(e:unknown,fallback?:string,tool?:string):string {
   const message=errorText(e);
   if(/(?:не удалось загрузить FFmpeg|FFmpeg загружен не полностью|манифест FFmpeg|формат FFmpeg WASM|fetch|network|loading chunk|failed to load|dynamically imported module)/i.test(message))return 'Не удалось подготовить инструменты. Проверьте подключение к интернету и повторите попытку.';
   if(/HEIC|HEIF/i.test(message))return 'Формат HEIC/HEIF пока не поддерживается. Выберите изображение в JPG или PNG.';
-  if(/60 мегапикселей/.test(message))return 'Изображение слишком большое. Выберите файл с разрешением до 60 мегапикселей.';
+  if(/60 мегапикселей/.test(message))return 'Изображение слишком большое. Допустимо до 60 мегапикселей и 16 384 px по стороне.';
+  if(/не поддерживает экспорт/i.test(message))return 'Этот браузер не поддерживает выбранный выходной формат. Выберите JPEG или PNG либо откройте FileLab в другом браузере.';
   if(/Диапазон страниц/.test(message))return 'Указанные страницы отсутствуют в документе. Проверьте диапазон.';
   if(/контуры (TTF|OTF)/.test(message)){const actual=message.match(/контуры (TTF|OTF)/)?.[1];return `Для этого шрифта выберите ${actual}, WOFF, WOFF2 или «Авто TTF/OTF».`};
   if(/(?:out of memory|allocation failed|memory access out of bounds)/i.test(message))return 'Недостаточно памяти для обработки. Закройте лишние вкладки или выберите файл меньшего размера.';
