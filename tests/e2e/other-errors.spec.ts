@@ -1,0 +1,14 @@
+import {test,expect} from '@playwright/test';
+import {PDFDocument} from 'pdf-lib';
+import {unzipSync} from 'fflate';
+import {readFile} from 'node:fs/promises';
+const validSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
+for(const [tool,name,bad,valid] of [['data','sample.json','{"x":','\uFEFF{"x":1}'],['svg','sample.svg','<svg><broken>',''+validSvg],['fonts','sample.ttf','not a font','']] as const)test(`${tool}: invalid input is rejected and queue can continue`,async({page})=>{
+ await page.goto('/'+tool);const input=page.locator('input[type=file]');const files=[{name,mimeType:'application/octet-stream',buffer:Buffer.from(bad)}];if(valid)files.push({name:'valid.'+name.split('.').pop(),mimeType:'application/octet-stream',buffer:Buffer.from(valid)});await input.setInputFiles(files);await page.locator('.settings-footer .primary').click();await expect(page.locator('.task-row[data-status=error]')).toHaveCount(1,{timeout:90_000});if(valid)await expect(page.locator('.task-row[data-status=done]')).toHaveCount(1,{timeout:90_000});await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await expect(page.locator('.task-row')).toHaveCount(0);
+});
+test('PDF: invalid range fails, next merge succeeds',async({page})=>{
+ const doc=await PDFDocument.create();doc.addPage();const bytes=Buffer.from(await doc.save());await page.goto('/pdf');await page.getByRole('button',{name:'Извлечь диапазон'}).click();await page.getByLabel('Первая страница').fill('2');await page.locator('input[type=file]').setInputFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:bytes});await page.locator('.settings-footer .primary').click();await expect(page.locator('.task-row[data-status=error]')).toHaveCount(1);await page.getByRole('button',{name:'Объединить'}).click();await page.locator('input[type=file]').setInputFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:bytes});await page.locator('.settings-footer .primary').click();await expect(page.locator('.task-row[data-status=done]')).toHaveCount(1);
+});
+test('ZIP retains empty entries and resolves duplicate names',async({page})=>{
+ await page.goto('/archives');await page.locator('input[type=file]').setInputFiles([{name:'same.txt',mimeType:'text/plain',buffer:Buffer.alloc(0)},{name:'same.txt',mimeType:'text/plain',buffer:Buffer.from('hello')}]);await page.locator('.settings-footer .primary').click();await expect(page.locator('.task-row[data-status=done]')).toHaveCount(1);const pending=page.waitForEvent('download');await page.getByTitle('Скачать результат').click();const file=await pending;const entries=unzipSync(await readFile((await file.path())!));expect(entries['same.txt'].length).toBe(0);expect(Buffer.from(entries['same-2.txt']).toString()).toBe('hello');
+});

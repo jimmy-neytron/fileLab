@@ -1,0 +1,276 @@
+
+> filelab@0.2.5 test
+> node --experimental-strip-types --test tests/*.test.ts
+
+TAP version 13
+# (node:3458) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: payment filters are bounded and preserve exact search values
+ok 1 - payment filters are bounded and preserve exact search values
+  ---
+  duration_ms: 2.073663
+  type: 'test'
+  ...
+# Subtest: refund requires a real charge, bounded reason and optional valid ticket
+ok 2 - refund requires a real charge, bounded reason and optional valid ticket
+  ---
+  duration_ms: 0.264924
+  type: 'test'
+  ...
+# Subtest: Telegram account lookup rejects nondecimal or unsafe identities
+ok 3 - Telegram account lookup rejects nondecimal or unsafe identities
+  ---
+  duration_ms: 0.278835
+  type: 'test'
+  ...
+# Subtest: reconciliation only accepts exact outgoing refund to the original payer
+ok 4 - reconciliation only accepts exact outgoing refund to the original payer
+  ---
+  duration_ms: 0.169291
+  type: 'test'
+  ...
+# (node:3459) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: winter season respects local calendar and explicit overrides
+ok 5 - winter season respects local calendar and explicit overrides
+  ---
+  duration_ms: 1.085424
+  type: 'test'
+  ...
+# (node:3460) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WOFF round trip: DejaVuSans.ttf
+ok 6 - WOFF round trip: DejaVuSans.ttf
+  ---
+  duration_ms: 162.297841
+  type: 'test'
+  ...
+# Subtest: WOFF round trip: AccanthisADFStd-Regular.otf
+ok 7 - WOFF round trip: AccanthisADFStd-Regular.otf
+  ---
+  duration_ms: 36.502175
+  type: 'test'
+  ...
+# Subtest: reject corrupt font and WOFF2 header
+ok 8 - reject corrupt font and WOFF2 header
+  ---
+  duration_ms: 0.492202
+  type: 'test'
+  ...
+# (node:3491) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: MP4 retains optional audio, maps video, sets resolution and trim
+ok 9 - MP4 retains optional audio, maps video, sets resolution and trim
+  ---
+  duration_ms: 0.868371
+  type: 'test'
+  ...
+# Subtest: muted WebM and GIF do not retain audio
+ok 10 - muted WebM and GIF do not retain audio
+  ---
+  duration_ms: 0.175331
+  type: 'test'
+  ...
+# Subtest: audio codec mappings and bitrate
+ok 11 - audio codec mappings and bitrate
+  ---
+  duration_ms: 0.168531
+  type: 'test'
+  ...
+# Subtest: bad trim and unsupported output rejected
+ok 12 - bad trim and unsupported output rejected
+  ---
+  duration_ms: 0.310282
+  type: 'test'
+  ...
+# (node:3502) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: native FFmpeg: all seven outputs, real decoding, silence, trim and invalid audio
+ok 13 - native FFmpeg: all seven outputs, real decoding, silence, trim and invalid audio
+  ---
+  duration_ms: 2944.109303
+  type: 'test'
+  ...
+# (node:3513) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: JPEG aliases and MIME types including missing or generic MIME
+ok 14 - JPEG aliases and MIME types including missing or generic MIME
+  ---
+  duration_ms: 2.356804
+  type: 'test'
+  ...
+# Subtest: all eight tools recognize extensions and applicable MIME fallback
+ok 15 - all eight tools recognize extensions and applicable MIME fallback
+  ---
+  duration_ms: 0.399454
+  type: 'test'
+  ...
+# Subtest: legacy JPEG presets and browser format capability fallback
+ok 16 - legacy JPEG presets and browser format capability fallback
+  ---
+  duration_ms: 0.662145
+  type: 'test'
+  ...
+# Subtest: invalid numeric settings reset safely, primitive snapshot clones proxies
+ok 17 - invalid numeric settings reset safely, primitive snapshot clones proxies
+  ---
+  duration_ms: 1.121999
+  type: 'test'
+  ...
+# (node:3525) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: normal paths and admin nesting
+ok 18 - normal paths and admin nesting
+  ---
+  duration_ms: 1.33164
+  type: 'test'
+  ...
+# Subtest: legacy navigation migrates without losing callback or Telegram launch payload
+ok 19 - legacy navigation migrates without losing callback or Telegram launch payload
+  ---
+  duration_ms: 0.376971
+  type: 'test'
+  ...
+# (node:3537) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: falling snow accumulates and stays bounded over long sessions
+ok 20 - falling snow accumulates and stays bounded over long sessions
+  ---
+  duration_ms: 89.448031
+  type: 'test'
+  ...
+# Subtest: sweeping redistributes snow and launches spray without losing mass below the cap
+ok 21 - sweeping redistributes snow and launches spray without losing mass below the cap
+  ---
+  duration_ms: 2.615019
+  type: 'test'
+  ...
+# Subtest: pointer away from the snow does not move it; spray is bounded
+ok 22 - pointer away from the snow does not move it; spray is bounded
+  ---
+  duration_ms: 6.966979
+  type: 'test'
+  ...
+# Subtest: resize preserves accumulated snow and adapts particle and depth limits
+ok 23 - resize preserves accumulated snow and adapts particle and depth limits
+  ---
+  duration_ms: 2.818481
+  type: 'test'
+  ...
+# (node:3549) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: support validates and trims ticket payload without accepting client identity fields
+ok 24 - support validates and trims ticket payload without accepting client identity fields
+  ---
+  duration_ms: 2.698082
+  type: 'test'
+  ...
+# Subtest: support rejects invalid categories, IDs, empty and oversized content, and staff ticket creation
+ok 25 - support rejects invalid categories, IDs, empty and oversized content, and staff ticket creation
+  ---
+  duration_ms: 1.051424
+  type: 'test'
+  ...
+# Subtest: support list page and filter are bounded
+ok 26 - support list page and filter are bounded
+  ---
+  duration_ms: 0.394666
+  type: 'test'
+  ...
+# Subtest: support reply and transition require valid ticket IDs and do not accept arbitrary statuses
+ok 27 - support reply and transition require valid ticket IDs and do not accept arbitrary statuses
+  ---
+  duration_ms: 0.415368
+  type: 'test'
+  ...
+# Subtest: staff mode requires verified Telegram account and exact configured ID
+ok 28 - staff mode requires verified Telegram account and exact configured ID
+  ---
+  duration_ms: 0.540995
+  type: 'test'
+  ...
+# (node:3579) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: valid signed Telegram initData including signature and Cyrillic profile
+ok 29 - valid signed Telegram initData including signature and Cyrillic profile
+  ---
+  duration_ms: 15.938669
+  type: 'test'
+  ...
+# Subtest: reject tampering, other bot, duplicate fields, missing hash
+ok 30 - reject tampering, other bot, duplicate fields, missing hash
+  ---
+  duration_ms: 6.064657
+  type: 'test'
+  ...
+# Subtest: reject expired and future launches
+ok 31 - reject expired and future launches
+  ---
+  duration_ms: 2.251858
+  type: 'test'
+  ...
+# Subtest: reject invalid Telegram identity
+ok 32 - reject invalid Telegram identity
+  ---
+  duration_ms: 0.458271
+  type: 'test'
+  ...
+# Subtest: Stars payment fields require exact currency, positive integer, order UUID and charge
+ok 33 - Stars payment fields require exact currency, positive integer, order UUID and charge
+  ---
+  duration_ms: 0.476639
+  type: 'test'
+  ...
+# Subtest: PKCE S256 matches RFC 7636 example
+ok 34 - PKCE S256 matches RFC 7636 example
+  ---
+  duration_ms: 5.328282
+  type: 'test'
+  ...
+# Subtest: expired or unknown accounts cannot get Pro
+ok 35 - expired or unknown accounts cannot get Pro
+  ---
+  duration_ms: 0.729054
+  type: 'test'
+  ...
+# Subtest: Free gates also sanitize saved presets; Pro retains configured quality
+ok 36 - Free gates also sanitize saved presets; Pro retains configured quality
+  ---
+  duration_ms: 0.268929
+  type: 'test'
+  ...
+# (node:3587) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: resize keeps aspect ratio and does not upscale
+ok 37 - resize keeps aspect ratio and does not upscale
+  ---
+  duration_ms: 1.84233
+  type: 'test'
+  ...
+# Subtest: result name has correct extension
+ok 38 - result name has correct extension
+  ---
+  duration_ms: 0.240558
+  type: 'test'
+  ...
+# Subtest: ZIP names cannot collide or create paths
+ok 39 - ZIP names cannot collide or create paths
+  ---
+  duration_ms: 0.248689
+  type: 'test'
+  ...
+# Subtest: size metrics can represent expansion
+ok 40 - size metrics can represent expansion
+  ---
+  duration_ms: 0.156633
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3595.747594
