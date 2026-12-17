@@ -10,9 +10,11 @@
     "typecheck": "vue-tsc --noEmit",
     "postinstall": "node scripts/prepare-assets.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:e2e": "npm run build && playwright test",
+    "test:e2e": "node scripts/test-e2e.mjs",
+    "offline-pro:keys": "node scripts/generate-offline-pro-keys.mjs",
     "predev": "node scripts/prepare-assets.mjs",
-    "prebuild": "node scripts/prepare-assets.mjs"
+    "prebuild": "node scripts/prepare-assets.mjs",
+    "postbuild": "node scripts/prepare-pwa.mjs"
   },
   "dependencies": {
     "vue": "^3.5.13",

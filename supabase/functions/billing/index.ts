@@ -1,6 +1,7 @@
 import {admin,appUrl,bot,browser,checked,env,user} from '../_shared/server.ts';
 import {uuid,telegramId,randomToken,sha256,hex} from '../_shared/security.ts';
 import {paymentFilter,refundInput,accountInput,matchesRefund} from '../_shared/admin-validation.ts';
+import {issueOfflineLicense} from '../_shared/offline-license.ts';
 const adminIds=()=>new Set((Deno.env.get('FILELAB_ADMIN_TELEGRAM_IDS')||'').split(',').map(v=>v.trim()).filter(Boolean));
 Deno.serve(browser(async(req,data)=>{
  const db=admin();const plan=checked(await db.from('filelab_plans').select('stars,enabled,announcement').eq('id','pro').single());
@@ -10,7 +11,7 @@ Deno.serve(browser(async(req,data)=>{
  const u=await user(req);const a=checked(await db.from('telegram_accounts').select('telegram_id,display_name').eq('user_id',u.id).maybeSingle());
  const isAdmin=!!a&&adminIds().has(String(a.telegram_id));
  const until=checked(await db.rpc('filelab_pro_until',{p_user:u.id})) as string|null;
- const status=async()=>{const subs=checked(await db.from('filelab_orders').select('id,first_charge,canceled,expires_at,checkout_id,stars').eq('user_id',u.id).order('created_at',{ascending:false}).limit(30));const subscription=subs.find(s=>s.first_charge&&!s.canceled)||subs.find(s=>s.first_charge);const pending=subs.find(s=>!s.canceled&&!s.first_charge&&(s.checkout_id||Date.parse(s.expires_at)>Date.now()));return {...publicInfo,linked:!!a,name:a?.display_name||'',telegramId:a?String(a.telegram_id):null,pro:!!until&&Date.parse(until)>Date.now(),until,isAdmin,subscription:subscription?{id:subscription.id,canceled:subscription.canceled,stars:subscription.stars}:null,pending:!!pending};};
+ const status=async()=>{const subs=checked(await db.from('filelab_orders').select('id,first_charge,canceled,expires_at,checkout_id,stars').eq('user_id',u.id).order('created_at',{ascending:false}).limit(30));const subscription=subs.find(s=>s.first_charge&&!s.canceled)||subs.find(s=>s.first_charge);const pending=subs.find(s=>!s.canceled&&!s.first_charge&&(s.checkout_id||Date.parse(s.expires_at)>Date.now()));return {...publicInfo,linked:!!a,name:a?.display_name||'',telegramId:a?String(a.telegram_id):null,pro:!!until&&Date.parse(until)>Date.now(),until,offlineLicense:await issueOfflineLicense(u.id,until,Deno.env.get('FILELAB_OFFLINE_PRO_PRIVATE_KEY')),isAdmin,subscription:subscription?{id:subscription.id,canceled:subscription.canceled,stars:subscription.stars}:null,pending:!!pending};};
  if(data.action==='status')return status();
  if(!a)throw new Error('not_linked');
  if(data.action==='invoice'){

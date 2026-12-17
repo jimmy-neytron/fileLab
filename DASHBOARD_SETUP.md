@@ -33,6 +33,8 @@ Authentication → URL Configuration: Site URL — адрес сайта, Redire
 
 Для каждой вставьте весь код вместо шаблона и нажмите Deploy function. Если функция уже существует, откройте Code, замените код и нажмите Deploy updates. В Details отключите Verify JWT / Verify JWT with legacy secret для всех четырёх: telegram-auth проверяет подпись Telegram/OIDC, webhook проверяет секрет, billing и support проверяют пользовательскую сессию для закрытых операций. Не удаляйте эти проверки из кода. Не нужно отдельно создавать `_shared` в Dashboard. Не копируйте туда `supabase/functions/.../index.ts` — в них относительные импорты.
 
+Для подписанных офлайн-лицензий Pro перед обновлением `billing` настройте ключи по разделу «Подписанная офлайн-лицензия Pro» в [README.md](README.md). Закрытый ключ добавьте в Supabase Edge Functions → Secrets; открытый ключ используйте при сборке Netlify.
+
 Документация: https://supabase.com/docs/guides/functions/quickstart-dashboard и https://supabase.com/kb/troubleshooting/edge-function-401-error-response.
 
 ## 4. BotFather и webhook

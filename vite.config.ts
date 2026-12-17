@@ -1,3 +1,21 @@
-import { defineConfig } from 'vite';
+import { createPublicKey } from 'node:crypto';
+import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
-export default defineConfig({ plugins: [vue()], build: { target: 'es2022' }, worker: { format: 'es' }, optimizeDeps: { exclude: ['@ffmpeg/ffmpeg'] } });
+
+export default defineConfig(({mode})=>{
+  const env=loadEnv(mode,process.cwd(),'VITE_FILELAB_OFFLINE_PRO_');
+  if(env.VITE_FILELAB_OFFLINE_PRO_PRIVATE_KEY)throw new Error('Keep the Offline Pro private key in the server environment only.');
+  const publicKey=env.VITE_FILELAB_OFFLINE_PRO_PUBLIC_KEY;
+  if(publicKey){
+    try{
+      if(!/^[A-Za-z0-9_-]+$/.test(publicKey))throw new Error();
+      const bytes=Buffer.from(publicKey,'base64url');
+      const key=createPublicKey({key:bytes,format:'der',type:'spki'});
+      if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1'||
+        !key.export({format:'der',type:'spki'}).equals(bytes))throw new Error();
+    }catch{
+      throw new Error('VITE_FILELAB_OFFLINE_PRO_PUBLIC_KEY must contain the P-256 SPKI public key.');
+    }
+  }
+  return {plugins:[vue()],build:{target:'es2022'},worker:{format:'es'},optimizeDeps:{exclude:['@ffmpeg/ffmpeg']}};
+});

@@ -4,8 +4,24 @@ export interface MiniApp {platform?:string;initData:string;initDataUnsafe?:{user
 const sdk=()=>(window as Window&{Telegram?:{WebApp?:MiniApp}}).Telegram?.WebApp;
 export const telegramContext=()=>Boolean(sdk()?.initData||(sdk()?.platform&&sdk()?.platform!=='unknown')||new URLSearchParams(location.hash.slice(1)).has('tgWebAppData'));
 export const miniApp=()=>telegramContext()?sdk():undefined;
+export async function prepareTelegramSdk(){
+ const params=new URLSearchParams(location.hash.slice(1));
+ let remembered=false;
+ try{remembered=sessionStorage.getItem('filelab:telegram-context')==='true';}catch{/* Storage can be unavailable in WebViews. */}
+ const possibleMiniApp=remembered||params.has('tgWebAppData')||params.has('tgWebAppPlatform')||window.parent!==window||'TelegramWebviewProxy' in window;
+ if(!possibleMiniApp)return;
+ const script=document.getElementById('filelab-telegram-sdk');
+ if(!sdk()&&script&&navigator.onLine){
+  await new Promise<void>(resolve=>{
+   const done=()=>{clearTimeout(timeout);script.removeEventListener('load',done);script.removeEventListener('error',done);resolve();};
+   const timeout=setTimeout(done,5000);
+   script.addEventListener('load',done,{once:true});script.addEventListener('error',done,{once:true});
+  });
+ }
+ if(telegramContext())try{sessionStorage.setItem('filelab:telegram-context','true');}catch{/* optional */}
+}
 export interface Plan {announcement:string;stars:number;salesEnabled:boolean;botUsername:string;supportUrl:string;termsUrl:string;privacyUrl:string;operator:string;}
-export interface Account extends Plan {linked:boolean;name:string;telegramId:string|null;pro:boolean;until:string|null;isAdmin:boolean;pending:boolean;subscription:{id:string;canceled:boolean;stars:number}|null;}
+export interface Account extends Plan {linked:boolean;name:string;telegramId:string|null;pro:boolean;until:string|null;offlineLicense?:string|null;isAdmin:boolean;pending:boolean;subscription:{id:string;canceled:boolean;stars:number}|null;}
 export class ApiError extends Error{}
 export async function api<T>(name:'telegram-auth'|'billing'|'support',body:Record<string,unknown>,authenticated=false):Promise<T>{
  const url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY;if(!url||!key)throw new ApiError('not_configured');

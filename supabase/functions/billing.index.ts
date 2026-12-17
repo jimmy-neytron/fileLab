@@ -33,6 +33,32 @@ async function bot(method:string,params:Record<string,unknown>){const res=await 
 function browser(handler:(req:Request,data:any)=>Promise<unknown>){return async(req:Request)=>{const headers=cors(req);if(!headers)return json({error:'origin_not_allowed'},403);if(req.method==='OPTIONS')return new Response(null,{status:204,headers});if(req.method!=='POST')return json({error:'method_not_allowed'},405,headers);try{return json(await handler(req,await body(req)),200,headers);}catch(e){const code=e instanceof Error?e.message:'request_failed';const known=['unauthorized','forbidden','invalid_init','expired_init','invalid_signature','invalid_hash','duplicate_field','invalid_identity','login_replayed','invalid_state','sales_disabled','pending_order','already_pro','subscription_exists','no_subscription','invalid_request','invalid_promo','not_linked','telegram_api_error','ticket_not_found','ticket_limit','ticket_resolved','message_limit','rate_limited'];return json({error:known.includes(code)?code:'request_failed'},code==='unauthorized'?401:code==='forbidden'?403:code==='ticket_not_found'?404:code==='rate_limited'?429:400,headers);}};}
 
 const adminIds=()=>new Set((Deno.env.get('FILELAB_ADMIN_TELEGRAM_IDS')||'').split(',').map(v=>v.trim()).filter(Boolean));
+/** Issue a JWS for the server-confirmed Pro period. The signing key stays on the server. */
+async function signOfflineLicense(userId: string, until: string | null, privateKey: string | undefined, now = Date.now()): Promise<string | null> {
+  const expires = until ? Math.floor(Date.parse(until) / 1000) : NaN;
+  const issued = Math.floor(now / 1000);
+  if (!privateKey || !Number.isSafeInteger(expires) || expires <= issued) return null;
+
+  const keyBytes = Uint8Array.from(atob(privateKey.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', keyBytes, {name:'ECDSA',namedCurve:'P-256'}, false, ['sign']);
+  const encode = (value: Uint8Array) => btoa(String.fromCharCode(...value)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const encoder = new TextEncoder();
+  const header = encode(encoder.encode(JSON.stringify({alg:'ES256',typ:'JWT'})));
+  const payload = encode(encoder.encode(JSON.stringify({iss:'filelab-billing',aud:'filelab-offline-pro',sub:userId,iat:issued,exp:expires})));
+  const input = `${header}.${payload}`;
+  const signature = await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'}, key, encoder.encode(input));
+  return `${input}.${encode(new Uint8Array(signature))}`;
+}
+
+async function issueOfflineLicense(userId: string, until: string | null, privateKey: string | undefined): Promise<string | null> {
+  try {
+    return await signOfflineLicense(userId, until, privateKey);
+  } catch {
+    console.error('FileLab offline Pro signing key is invalid');
+    return null;
+  }
+}
+
 Deno.serve(browser(async(req,data)=>{
  const db=admin();const plan=checked(await db.from('filelab_plans').select('stars,enabled,announcement').eq('id','pro').single());
  const supportUrl=new URL(`${appUrl()}/#support`);
@@ -41,7 +67,7 @@ Deno.serve(browser(async(req,data)=>{
  const u=await user(req);const a=checked(await db.from('telegram_accounts').select('telegram_id,display_name').eq('user_id',u.id).maybeSingle());
  const isAdmin=!!a&&adminIds().has(String(a.telegram_id));
  const until=checked(await db.rpc('filelab_pro_until',{p_user:u.id})) as string|null;
- const status=async()=>{const subs=checked(await db.from('filelab_orders').select('id,first_charge,canceled,expires_at,checkout_id,stars').eq('user_id',u.id).order('created_at',{ascending:false}).limit(30));const subscription=subs.find(s=>s.first_charge&&!s.canceled)||subs.find(s=>s.first_charge);const pending=subs.find(s=>!s.canceled&&!s.first_charge&&(s.checkout_id||Date.parse(s.expires_at)>Date.now()));return {...publicInfo,linked:!!a,name:a?.display_name||'',telegramId:a?String(a.telegram_id):null,pro:!!until&&Date.parse(until)>Date.now(),until,isAdmin,subscription:subscription?{id:subscription.id,canceled:subscription.canceled,stars:subscription.stars}:null,pending:!!pending};};
+ const status=async()=>{const subs=checked(await db.from('filelab_orders').select('id,first_charge,canceled,expires_at,checkout_id,stars').eq('user_id',u.id).order('created_at',{ascending:false}).limit(30));const subscription=subs.find(s=>s.first_charge&&!s.canceled)||subs.find(s=>s.first_charge);const pending=subs.find(s=>!s.canceled&&!s.first_charge&&(s.checkout_id||Date.parse(s.expires_at)>Date.now()));return {...publicInfo,linked:!!a,name:a?.display_name||'',telegramId:a?String(a.telegram_id):null,pro:!!until&&Date.parse(until)>Date.now(),until,offlineLicense:await issueOfflineLicense(u.id,until,Deno.env.get('FILELAB_OFFLINE_PRO_PRIVATE_KEY')),isAdmin,subscription:subscription?{id:subscription.id,canceled:subscription.canceled,stars:subscription.stars}:null,pending:!!pending};};
  if(data.action==='status')return status();
  if(!a)throw new Error('not_linked');
  if(data.action==='invoice'){

@@ -17,11 +17,29 @@ export async function processMedia(file:File,tool:ToolId,o:Options,signal:AbortS
   try{
     if(!ff.loaded){
       progress(1,'Подготовка инструментов');
-      const custom=import.meta.env.VITE_FFMPEG_CORE_URL;const base=(custom||'/engines/ffmpeg-0.12.10').replace(/\/$/,'');
-      const coreURL=objectURL([await fetchAsset(`${base}/ffmpeg-core.js`)],'text/javascript');
-      let parts:Blob[]=[];
-      if(custom)parts=[await fetchAsset(`${base}/ffmpeg-core.wasm`)];
-      else {const manifest=JSON.parse(await (await fetchAsset(`${base}/manifest.json`)).text()) as {parts:string[];size:number};if(!Array.isArray(manifest.parts)||!manifest.parts.length||manifest.parts.length>16||!Number.isSafeInteger(manifest.size)||manifest.size<=0)throw new Error('Неверный манифест FFmpeg.');for(const [i,name] of manifest.parts.entries()){if(name!==`core-${i}.wasm`)throw new Error('Неверное имя части FFmpeg.');parts.push(await fetchAsset(`${base}/${name}`));progress(Math.min(7,1+Math.floor(6*(i+1)/manifest.parts.length)),'Подготовка инструментов');}if(parts.reduce((sum,p)=>sum+p.size,0)!==manifest.size)throw new Error('FFmpeg загружен не полностью.');}
+      const custom=navigator.onLine?import.meta.env.VITE_FFMPEG_CORE_URL:undefined;
+      const localBase='/engines/ffmpeg-0.12.10';
+      let core:Blob|undefined;let parts:Blob[]=[];
+      if(custom){
+        try{
+          const base=custom.replace(/\/$/,'');
+          core=await fetchAsset(`${base}/ffmpeg-core.js`);
+          parts=[await fetchAsset(`${base}/ffmpeg-core.wasm`)];
+        }catch{signal.throwIfAborted();core=undefined;}
+      }
+      if(!core){
+        core=await fetchAsset(`${localBase}/ffmpeg-core.js`);
+        const manifest=JSON.parse(await (await fetchAsset(`${localBase}/manifest.json`)).text()) as {parts:string[];size:number};
+        if(!Array.isArray(manifest.parts)||!manifest.parts.length||manifest.parts.length>16||!Number.isSafeInteger(manifest.size)||manifest.size<=0)throw new Error('Неверный манифест FFmpeg.');
+        parts=[];
+        for(const [i,name] of manifest.parts.entries()){
+          if(name!==`core-${i}.wasm`)throw new Error('Неверное имя части FFmpeg.');
+          parts.push(await fetchAsset(`${localBase}/${name}`));
+          progress(Math.min(7,1+Math.floor(6*(i+1)/manifest.parts.length)),'Подготовка инструментов');
+        }
+        if(parts.reduce((sum,p)=>sum+p.size,0)!==manifest.size)throw new Error('FFmpeg загружен не полностью.');
+      }
+      const coreURL=objectURL([core],'text/javascript');
       const header=new Uint8Array(await parts[0].slice(0,4).arrayBuffer());if(header.join(',')!=='0,97,115,109')throw new Error('Неверный формат FFmpeg WASM.');
       const wasmURL=objectURL(parts,'application/wasm');parts=[];signal.throwIfAborted();await ff.load({coreURL,wasmURL});
     }
