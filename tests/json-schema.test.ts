@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateSchema,validateJson} from '../src/core/json-schema.ts';
+test('generated schema accepts sample',()=>{const input='{"a":[1,null,{"x":true}]}';assert.deepEqual(validateJson(input,generateSchema(input)),[]);});
+test('required nested property path',()=>assert.equal(validateJson('{"a":{}}','{"properties":{"a":{"required":["b"]}}}')[0].path,'/a/b'));
+test('array index path',()=>assert.equal(validateJson('[1,"x"]','{"items":{"type":"number"}}')[0].path,'/1'));
+test('additional properties and escaped paths',()=>assert.equal(validateJson('{"a/b~":1}','{"additionalProperties":false}')[0].path,'/a~1b~0'));
+test('enum compares objects structurally',()=>assert.deepEqual(validateJson('{"b":2,"a":1}','{"enum":[{"a":1,"b":2}]}'),[]));
+test('length counts Unicode code points',()=>assert.deepEqual(validateJson('"😀"','{"maxLength":1}'),[]));
+test('rejects unsupported keywords even on unused branches',()=>assert.throws(()=>validateJson('1','{"anyOf":[{},{"$ref":"x"}]}'),/Неподдерживаемое/));
+test('rejects invalid schema',()=>assert.throws(()=>validateJson('1','{"minItems":-1}')));
+test('checks numeric bounds',()=>assert.equal(validateJson('2','{"minimum":3}').length,1));
+test('accepts nullable union',()=>assert.deepEqual(validateJson('null','{"type":["string","null"]}'),[]));
