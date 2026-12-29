@@ -12,7 +12,7 @@ Deno.serve(browser(async(req,data)=>{
   const page=input.page!,status=input.status!;
   let q=db.from('filelab_support_tickets').select(input.staff?`${columns},user_id`:columns);
   if(!input.staff)q=q.eq('user_id',u.id);if(status!=='all')q=q.eq('status',status);
-  const rows=checked(await q.order('updated_at',{ascending:false}).order('id',{ascending:false}).range(page*30,page*30+30));
+  const rows=checked(await q.order('updated_at',{ascending:false}).order('id',{ascending:false}).range(page*30,page*30+30));if(rows==null)throw new Error('database_error');
   return {tickets:rows.slice(0,30),hasMore:rows.length>30};
  }
  if(input.action==='detail'){
