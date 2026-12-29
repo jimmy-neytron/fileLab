@@ -13,10 +13,11 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-adf-accanthis
       - run: npm test
       - run: npm run typecheck
+      - run: npm run build
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/telegram-auth/index.ts supabase/functions/billing/index.ts supabase/functions/telegram-webhook/index.ts supabase/functions/support/index.ts
+      - run: deno check --node-modules-dir=none supabase/functions/telegram-auth/index.ts supabase/functions/billing/index.ts supabase/functions/telegram-webhook/index.ts supabase/functions/support/index.ts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
