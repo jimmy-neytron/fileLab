@@ -14,3 +14,6 @@ test('conditional required',()=>assert.equal(validateJson('{"kind":"a"}','{"if":
 
 test('exclusive bounds reject equality',()=>{assert.equal(validateJson('3','{"exclusiveMinimum":3}').length,1);assert.equal(validateJson('3','{"exclusiveMaximum":3}').length,1);assert.equal(validateJson('3','{"exclusiveMinimum":2,"exclusiveMaximum":4}').length,0);});
 test('object property limits',()=>{assert.equal(validateJson('{}','{"minProperties":1}').length,1);assert.equal(validateJson('{"a":1}','{"maxProperties":0}').length,1);});
+
+test('invalid schema bounds rejected',()=>{for(const schema of ['{"minProperties":-1}','{"maxProperties":1.5}','{"exclusiveMinimum":"3"}'])assert.throws(()=>validateJson('{}',schema));});
+test('propertyNames validates keys',()=>assert.equal(validateJson('{"abc":1}','{"propertyNames":{"minLength":4}}')[0].path,'/abc'));
