@@ -8,7 +8,7 @@ export function inferSchema(v:unknown,depth=0):Schema{
 }
 export function generateSchema(input:string){return JSON.stringify({$schema:'https://json-schema.org/draft/2020-12/schema',...inferSchema(JSON.parse(input))},null,2);}
 export type ValidationIssue={path:string;message:string};
-const supported=new Set(['$schema','title','description','type','properties','required','items','anyOf','allOf','oneOf','not','if','then','else','enum','const','additionalProperties','propertyNames','minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems']);
+const supported=new Set(['$schema','$defs','$ref','pattern','title','description','type','properties','required','items','anyOf','allOf','oneOf','not','if','then','else','enum','const','additionalProperties','propertyNames','minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems']);
 const types=['null','boolean','number','integer','string','array','object'];
 const object=(v:unknown):v is Schema=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 function checkSchema(s:unknown,depth=0):void{
@@ -19,6 +19,9 @@ function checkSchema(s:unknown,depth=0):void{
  if('$schema' in s&&s.$schema!=='https://json-schema.org/draft/2020-12/schema')throw Error('Поддерживается подмножество Draft 2020-12');
  if('type' in s){const t=Array.isArray(s.type)?s.type:[s.type];if(!t.length||t.some(x=>typeof x!=='string'||!types.includes(x))||new Set(t).size!==t.length)throw Error('Некорректный type');}
  if('required' in s&&(!Array.isArray(s.required)||s.required.some(x=>typeof x!=='string')||new Set(s.required).size!==s.required.length))throw Error('Некорректный required');
+ if('$ref' in s&&(typeof s.$ref!=='string'||!(s.$ref==='#'||s.$ref.startsWith('#/'))))throw Error('Разрешены только локальные JSON Pointer ссылки');
+ if('pattern' in s){if(typeof s.pattern!=='string'||s.pattern.length>1000)throw Error('Некорректный pattern');new RegExp(s.pattern,'u');}
+ if('$defs' in s){if(!object(s.$defs))throw Error('Некорректный $defs');Object.values(s.$defs).forEach(x=>checkSchema(x,depth+1));}
  if('properties' in s){if(!object(s.properties))throw Error('Некорректный properties');Object.values(s.properties).forEach(x=>checkSchema(x,depth+1));}
  for(const k of ['items','additionalProperties','propertyNames','not','if','then','else'])if(k in s)checkSchema(s[k],depth+1);
  for(const k of ['anyOf','allOf','oneOf'])if(k in s){const list=s[k];if(!Array.isArray(list)||!list.length)throw Error('Некорректный '+k);list.forEach(x=>checkSchema(x,depth+1));}
@@ -32,11 +35,17 @@ function equal(a:unknown,b:unknown):boolean{
  return false;
 }
 const pointer=(p:string,k:string)=>p+'/'+k.replace(/~/g,'~0').replace(/\//g,'~1');
-function validate(v:unknown,s:unknown,p:string,depth=0,budget={remaining:100000}):ValidationIssue[]{
+function resolveRef(root:unknown,ref:string):unknown{
+ let target=root;const fragment=decodeURIComponent(ref.slice(1));if(!fragment)return target;
+ for(const token of fragment.slice(1).split('/')){if(/~(?![01])/u.test(token))throw Error('Некорректный JSON Pointer');const key=token.replace(/~1/g,'/').replace(/~0/g,'~');if(target===null||typeof target!=='object'||!Object.prototype.hasOwnProperty.call(target,key))throw Error('Ссылка не найдена: '+ref);target=(target as Schema)[key];}return target;
+}
+function validate(v:unknown,s:unknown,p:string,depth=0,budget:{remaining:number;root:unknown;allowPattern:boolean}={remaining:100000,root:s,allowPattern:false}):ValidationIssue[]{
  if(--budget.remaining<0)throw Error('Превышен лимит сложности валидации');
  if(depth>100)throw Error('Слишком глубокие данные');
  const errors:ValidationIssue[]=[];const fail=(message:string,path=p)=>errors.push({path,message});
  if(s===true)return errors;if(s===false){fail('Значение запрещено схемой');return errors;}if(!object(s))throw Error('Некорректная схема');
+ if(typeof s.$ref==='string'){const target=resolveRef(budget.root,s.$ref);checkSchema(target);errors.push(...validate(v,target,p,depth+1,budget));}
+ if(typeof s.pattern==='string'){if(!budget.allowPattern)throw Error('pattern доступен только в Web Worker');if(typeof v==='string'&&!new RegExp(s.pattern,'u').test(v))fail('Не соответствует pattern');}
  const actual=v===null?'null':Array.isArray(v)?'array':typeof v;
  if('type' in s&&!(Array.isArray(s.type)?s.type:[s.type]).some(t=>t===actual||t==='integer'&&typeof v==='number'&&Number.isInteger(v)))fail('Ожидаемый тип: '+String(s.type));
  if(Array.isArray(s.enum)&&!s.enum.some(x=>equal(x,v)))fail('Значение отсутствует в enum');
@@ -53,4 +62,4 @@ function validate(v:unknown,s:unknown,p:string,depth=0,budget={remaining:100000}
  if(object(v)){if('propertyNames' in s)for(const key of Object.keys(v))errors.push(...validate(key,s.propertyNames,pointer(p,key),depth+1,budget));const count=Object.keys(v).length;if(typeof s.minProperties==='number'&&count<s.minProperties)fail('Недостаточно свойств');if(typeof s.maxProperties==='number'&&count>s.maxProperties)fail('Слишком много свойств');const props=object(s.properties)?s.properties:{};if(Array.isArray(s.required))for(const k of s.required)if(!Object.prototype.hasOwnProperty.call(v,k))fail('Обязательное поле отсутствует',pointer(p,k));for(const [k,x] of Object.entries(v)){if(Object.prototype.hasOwnProperty.call(props,k))errors.push(...validate(x,props[k],pointer(p,k),depth+1,budget));else if('additionalProperties' in s)errors.push(...validate(x,s.additionalProperties,pointer(p,k),depth+1,budget));}}
  return errors;
 }
-export function validateJson(input:string,schema:string){if(input.length>500000||schema.length>100000)throw Error('Превышен лимит размера JSON или схемы');const s:unknown=JSON.parse(schema);checkSchema(s);return validate(JSON.parse(input),s,'');}
+export function validateJson(input:string,schema:string,allowPattern=false){if(input.length>500000||schema.length>100000)throw Error('Превышен лимит размера JSON или схемы');const s:unknown=JSON.parse(schema);checkSchema(s);return validate(JSON.parse(input),s,'',0,{remaining:100000,root:s,allowPattern});}
