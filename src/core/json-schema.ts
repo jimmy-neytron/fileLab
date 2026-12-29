@@ -8,7 +8,7 @@ export function inferSchema(v:unknown,depth=0):Schema{
 }
 export function generateSchema(input:string){if(input.length>500000)throw Error('Превышен лимит размера JSON');return JSON.stringify({$schema:'https://json-schema.org/draft/2020-12/schema',...inferSchema(JSON.parse(input))},null,2);}
 export type ValidationIssue={path:string;message:string};
-const supported=new Set(['$schema','$defs','$ref','pattern','patternProperties','prefixItems','contains','minContains','maxContains','uniqueItems','dependentRequired','default','examples','deprecated','readOnly','writeOnly','$comment','dependentSchemas','title','description','type','properties','required','items','anyOf','allOf','oneOf','not','if','then','else','enum','const','additionalProperties','propertyNames','minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems']);
+const supported=new Set(['$schema','$defs','$ref','pattern','patternProperties','prefixItems','contains','minContains','maxContains','uniqueItems','dependentRequired','default','examples','deprecated','readOnly','writeOnly','$comment','dependentSchemas','title','description','type','properties','required','items','anyOf','allOf','oneOf','not','if','then','else','enum','const','additionalProperties','propertyNames','multipleOf','minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems']);
 const types=['null','boolean','number','integer','string','array','object'];
 const object=(v:unknown):v is Schema=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 function checkSchema(s:unknown,depth=0):void{
@@ -32,15 +32,19 @@ function checkSchema(s:unknown,depth=0):void{
  for(const k of ['title','description','$comment'])if(k in s&&typeof s[k]!=='string')throw Error('Некорректный '+k);
  if('examples' in s&&!Array.isArray(s.examples))throw Error('Некорректный examples');
  if('uniqueItems' in s&&typeof s.uniqueItems!=='boolean')throw Error('Некорректный uniqueItems');
+ if('multipleOf' in s&&(typeof s.multipleOf!=='number'||!Number.isFinite(s.multipleOf)||s.multipleOf<=0))throw Error('Некорректный multipleOf');
  if('enum' in s&&(!Array.isArray(s.enum)||!s.enum.length))throw Error('Некорректный enum');
  for(const k of ['minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems','minContains','maxContains'])if(k in s&&(typeof s[k]!=='number'||!Number.isFinite(s[k])||(!['minimum','maximum','exclusiveMinimum','exclusiveMaximum'].includes(k)&&(!Number.isInteger(s[k])||Number(s[k])<0))))throw Error('Некорректный '+k);
 }
-function equal(a:unknown,b:unknown):boolean{
+function equal(a:unknown,b:unknown,budget:{remaining:number},depth=0):boolean{
+ if(--budget.remaining<0||depth>100)throw Error('Превышен лимит сложности сравнения');
  if(a===b)return true;
- if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>equal(x,b[i]));
- if(object(a)&&object(b))return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.prototype.hasOwnProperty.call(b,k)&&equal(a[k],b[k]));
+ if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>equal(x,b[i],budget,depth+1));
+ if(object(a)&&object(b))return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.prototype.hasOwnProperty.call(b,k)&&equal(a[k],b[k],budget,depth+1));
  return false;
 }
+// Compare decimal representations with integer arithmetic, avoiding binary division rounding.
+function isMultiple(value:number,divisor:number):boolean{if(!Number.isFinite(value))return false;const parts=(n:number)=>{const [mantissa,exponent='0']=String(n).split('e');const [whole,fraction='']=mantissa.split('.');return {coefficient:BigInt(whole+fraction),power:Number(exponent)-fraction.length};};const a=parts(value),b=parts(divisor),power=Math.min(a.power,b.power);return (a.coefficient*10n**BigInt(a.power-power))%(b.coefficient*10n**BigInt(b.power-power))===0n;}
 const pointer=(p:string,k:string)=>p+'/'+k.replace(/~/g,'~0').replace(/\//g,'~1');
 function resolveRef(root:unknown,ref:string):unknown{
  let target=root;const fragment=decodeURIComponent(ref.slice(1));if(!fragment)return target;
@@ -55,14 +59,14 @@ function validate(v:unknown,s:unknown,p:string,depth=0,budget:{remaining:number;
  if(typeof s.pattern==='string'){if(!budget.allowPattern)throw Error('pattern доступен только в Web Worker');if(typeof v==='string'&&!new RegExp(s.pattern,'u').test(v))fail('Не соответствует pattern');}
  const actual=v===null?'null':Array.isArray(v)?'array':typeof v;
  if('type' in s&&!(Array.isArray(s.type)?s.type:[s.type]).some(t=>t===actual||t==='integer'&&typeof v==='number'&&Number.isInteger(v)))fail('Ожидаемый тип: '+String(s.type));
- if(Array.isArray(s.enum)&&!s.enum.some(x=>equal(x,v)))fail('Значение отсутствует в enum');
- if('const' in s&&!equal(s.const,v))fail('Значение не совпадает с const');
+ if(Array.isArray(s.enum)&&!s.enum.some(x=>equal(x,v,budget)))fail('Значение отсутствует в enum');
+ if('const' in s&&!equal(s.const,v,budget))fail('Значение не совпадает с const');
  if(Array.isArray(s.anyOf)&&!s.anyOf.some(x=>validate(v,x,p,depth+1,budget).length===0))fail('Не соответствует ни одному варианту anyOf');
  if(Array.isArray(s.allOf))for(const x of s.allOf)errors.push(...validate(v,x,p,depth+1,budget));
  if(Array.isArray(s.oneOf)&&s.oneOf.filter(x=>validate(v,x,p,depth+1,budget).length===0).length!==1)fail('Требуется ровно один вариант oneOf');
  if('not' in s&&validate(v,s.not,p,depth+1,budget).length===0)fail('Значение соответствует запрещённой схеме not');
  if('if' in s){const branch=validate(v,s.if,p,depth+1,budget).length===0?'then':'else';if(branch in s)errors.push(...validate(v,s[branch],p,depth+1,budget));}
- if(typeof v==='number'){if(typeof s.exclusiveMinimum==='number'&&v<=s.exclusiveMinimum)fail('Не больше exclusiveMinimum');if(typeof s.exclusiveMaximum==='number'&&v>=s.exclusiveMaximum)fail('Не меньше exclusiveMaximum');if(typeof s.minimum==='number'&&v<s.minimum)fail('Меньше minimum');if(typeof s.maximum==='number'&&v>s.maximum)fail('Больше maximum');}
+ if(typeof v==='number'){if(typeof s.multipleOf==='number'&&!isMultiple(v,s.multipleOf))fail('Не кратно multipleOf');if(typeof s.exclusiveMinimum==='number'&&v<=s.exclusiveMinimum)fail('Не больше exclusiveMinimum');if(typeof s.exclusiveMaximum==='number'&&v>=s.exclusiveMaximum)fail('Не меньше exclusiveMaximum');if(typeof s.minimum==='number'&&v<s.minimum)fail('Меньше minimum');if(typeof s.maximum==='number'&&v>s.maximum)fail('Больше maximum');}
  const size=typeof v==='string'?[...v].length:Array.isArray(v)?v.length:null;
  if(size!==null){const min=typeof v==='string'?s.minLength:s.minItems,max=typeof v==='string'?s.maxLength:s.maxItems;if(typeof min==='number'&&size<min)fail('Недостаточная длина');if(typeof max==='number'&&size>max)fail('Превышена длина');}
  if(Array.isArray(v)&&s.uniqueItems===true){const seen=new Set<string>();const canonical=(x:unknown,depth=0):string=>{if(depth>100||--budget.remaining<0)throw Error('Превышен лимит сложности валидации');if(Array.isArray(x))return '['+x.map(y=>canonical(y,depth+1)).join(',')+']';if(object(x))return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k],depth+1)).join(',')+'}';return JSON.stringify(x);};for(const x of v){const key=canonical(x);if(seen.has(key)){fail('Элементы массива должны быть уникальными');break;}seen.add(key);}}
