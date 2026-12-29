@@ -1,0 +1,50 @@
+type Schema=Record<string,unknown>;
+export function inferSchema(v:unknown):Schema{
+ if(v===null)return {type:'null'};
+ if(Array.isArray(v)){const variants=[...new Map(v.map(x=>{const s=inferSchema(x);return [JSON.stringify(s),s] as const;})).values()];return {type:'array',items:variants.length===0?{}:variants.length===1?variants[0]:{anyOf:variants}};}
+ if(typeof v==='object'){const entries=Object.entries(v);return {type:'object',properties:Object.fromEntries(entries.map(([k,x])=>[k,inferSchema(x)])),required:entries.map(([k])=>k)};}
+ return {type:typeof v};
+}
+export function generateSchema(input:string){return JSON.stringify({$schema:'https://json-schema.org/draft/2020-12/schema',...inferSchema(JSON.parse(input))},null,2);}
+export type ValidationIssue={path:string;message:string};
+const supported=new Set(['$schema','title','description','type','properties','required','items','anyOf','enum','const','additionalProperties','minimum','maximum','minLength','maxLength','minItems','maxItems']);
+const types=['null','boolean','number','integer','string','array','object'];
+const object=(v:unknown):v is Schema=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function checkSchema(s:unknown,depth=0):void{
+ if(depth>100)throw Error('Слишком глубокая схема');
+ if(typeof s==='boolean')return;
+ if(!object(s))throw Error('Схема должна быть объектом или boolean');
+ for(const k of Object.keys(s))if(!supported.has(k))throw Error('Неподдерживаемое правило: '+k);
+ if('$schema' in s&&s.$schema!=='https://json-schema.org/draft/2020-12/schema')throw Error('Поддерживается подмножество Draft 2020-12');
+ if('type' in s){const t=Array.isArray(s.type)?s.type:[s.type];if(!t.length||t.some(x=>typeof x!=='string'||!types.includes(x))||new Set(t).size!==t.length)throw Error('Некорректный type');}
+ if('required' in s&&(!Array.isArray(s.required)||s.required.some(x=>typeof x!=='string')||new Set(s.required).size!==s.required.length))throw Error('Некорректный required');
+ if('properties' in s){if(!object(s.properties))throw Error('Некорректный properties');Object.values(s.properties).forEach(x=>checkSchema(x,depth+1));}
+ for(const k of ['items','additionalProperties'])if(k in s)checkSchema(s[k],depth+1);
+ if('anyOf' in s){if(!Array.isArray(s.anyOf)||!s.anyOf.length)throw Error('Некорректный anyOf');s.anyOf.forEach(x=>checkSchema(x,depth+1));}
+ if('enum' in s&&(!Array.isArray(s.enum)||!s.enum.length))throw Error('Некорректный enum');
+ for(const k of ['minimum','maximum','minLength','maxLength','minItems','maxItems'])if(k in s&&(typeof s[k]!=='number'||!Number.isFinite(s[k])||(!['minimum','maximum'].includes(k)&&(!Number.isInteger(s[k])||Number(s[k])<0))))throw Error('Некорректный '+k);
+}
+function equal(a:unknown,b:unknown):boolean{
+ if(a===b)return true;
+ if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>equal(x,b[i]));
+ if(object(a)&&object(b))return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.prototype.hasOwnProperty.call(b,k)&&equal(a[k],b[k]));
+ return false;
+}
+const pointer=(p:string,k:string)=>p+'/'+k.replace(/~/g,'~0').replace(/\//g,'~1');
+function validate(v:unknown,s:unknown,p:string,depth=0):ValidationIssue[]{
+ if(depth>100)throw Error('Слишком глубокие данные');
+ const errors:ValidationIssue[]=[];const fail=(message:string,path=p)=>errors.push({path,message});
+ if(s===true)return errors;if(s===false){fail('Значение запрещено схемой');return errors;}if(!object(s))throw Error('Некорректная схема');
+ const actual=v===null?'null':Array.isArray(v)?'array':typeof v;
+ if('type' in s&&!(Array.isArray(s.type)?s.type:[s.type]).some(t=>t===actual||t==='integer'&&typeof v==='number'&&Number.isInteger(v)))fail('Ожидаемый тип: '+String(s.type));
+ if(Array.isArray(s.enum)&&!s.enum.some(x=>equal(x,v)))fail('Значение отсутствует в enum');
+ if('const' in s&&!equal(s.const,v))fail('Значение не совпадает с const');
+ if(Array.isArray(s.anyOf)&&!s.anyOf.some(x=>validate(v,x,p,depth+1).length===0))fail('Не соответствует ни одному варианту anyOf');
+ if(typeof v==='number'){if(typeof s.minimum==='number'&&v<s.minimum)fail('Меньше minimum');if(typeof s.maximum==='number'&&v>s.maximum)fail('Больше maximum');}
+ const size=typeof v==='string'?[...v].length:Array.isArray(v)?v.length:null;
+ if(size!==null){const min=typeof v==='string'?s.minLength:s.minItems,max=typeof v==='string'?s.maxLength:s.maxItems;if(typeof min==='number'&&size<min)fail('Недостаточная длина');if(typeof max==='number'&&size>max)fail('Превышена длина');}
+ if(Array.isArray(v)&&'items' in s)v.forEach((x,i)=>errors.push(...validate(x,s.items,pointer(p,String(i)),depth+1)));
+ if(object(v)){const props=object(s.properties)?s.properties:{};if(Array.isArray(s.required))for(const k of s.required)if(!Object.prototype.hasOwnProperty.call(v,k))fail('Обязательное поле отсутствует',pointer(p,k));for(const [k,x] of Object.entries(v)){if(Object.prototype.hasOwnProperty.call(props,k))errors.push(...validate(x,props[k],pointer(p,k),depth+1));else if('additionalProperties' in s)errors.push(...validate(x,s.additionalProperties,pointer(p,k),depth+1));}}
+ return errors;
+}
+export function validateJson(input:string,schema:string){const s:unknown=JSON.parse(schema);checkSchema(s);return validate(JSON.parse(input),s,'');}
