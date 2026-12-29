@@ -4,6 +4,7 @@ import { devOperations, runDevTool, type DevOperation } from '../core/dev-tools'
 import { compareJson, type JsonChange } from '../core/json-diff';
 import { convertData, type DataFormat, type Separator } from '../core/data-converter';
 import { generateTypes } from '../core/type-generator';
+import UrlTimeTools from './UrlTimeTools.vue';
 import OpenApiViewer from './OpenApiViewer.vue';
 import CronBuilder from './CronBuilder.vue';
 import FakeDataGenerator from './FakeDataGenerator.vue';
@@ -55,7 +56,8 @@ function save(){download(new Blob([output.value],{type:'text/plain;charset=utf-8
  <p v-if="operation==='schema'||operation==='validate'" class="hint">Подмножество Draft 2020-12: type, properties, required, items, anyOf, enum, const, additionalProperties, minimum, maximum, minLength, maxLength, minItems, maxItems. Другие правила, включая $ref, отклоняются. Ошибки содержат JSON Pointer (пустой путь — корень).</p>
  <p v-if="operation==='compare'" class="hint">Порядок ключей не учитывается. Массивы сравниваются по индексам. Пути представлены в формате JSON Pointer.</p>
   <p v-if="operation==='jwt'" class="hint">Декодирование JWT не проверяет подлинность подписи.</p>
-  <OpenApiViewer v-if="operation==='openapi'"/>
+  <UrlTimeTools v-if="operation==='url'||operation==='timestamp'" :mode="operation"/>
+  <OpenApiViewer v-else-if="operation==='openapi'"/>
   <CronBuilder v-else-if="operation==='cron'"/>
   <FakeDataGenerator v-else-if="operation==='fake'"/>
   <RegexTester v-else-if="operation==='regex'"/>
