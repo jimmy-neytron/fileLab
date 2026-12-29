@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { devOperations, runDevTool, type DevOperation } from '../core/dev-tools';
 import { compareJson, type JsonChange } from '../core/json-diff';
 import { convertData, type DataFormat, type Separator } from '../core/data-converter';
@@ -23,7 +23,7 @@ const output=ref('');
 const error=ref('');
 const notice=ref('');
 const busy=ref(false);
-const changes=ref<JsonChange[]|null>(null);
+const changes=shallowRef<JsonChange[]|null>(null);
 const filter=ref<'all'|JsonChange['kind']>('all');
 const counts=computed(()=>({added:changes.value?.filter(c=>c.kind==='added').length??0,removed:changes.value?.filter(c=>c.kind==='removed').length??0,changed:changes.value?.filter(c=>c.kind==='changed').length??0}));
 const visibleChanges=computed(()=>changes.value?.filter(c=>filter.value==='all'||c.kind===filter.value)??[]);
