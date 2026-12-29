@@ -2,7 +2,7 @@ import { generateSchema, validateJson } from './json-schema';
 import { generateTypes } from './type-generator';
 import { parse, stringify } from 'yaml';
 export const devOperations = [
- ['convert','Конвертер JSON / YAML / XML / CSV'],['types','JSON → TypeScript'],['schema','JSON → JSON Schema'],['validate','Проверить JSON по схеме'],['regex','Regex Tester'],['fake','Генератор тестовых данных'],['pretty','Форматировать JSON'],['minify','Сжать JSON'],['yaml','JSON → YAML'],['json','YAML → JSON'],['encode','Текст → Base64'],['decode','Base64 → текст'],['jwt','Декодировать JWT'],['uuid','Создать UUID v4'],['hash','SHA-256'],['compare','Сравнить JSON']
+ ['convert','Конвертер JSON / YAML / XML / CSV'],['types','JSON → TypeScript'],['schema','JSON → JSON Schema'],['validate','Проверить JSON по схеме'],['regex','Regex Tester'],['fake','Генератор тестовых данных'],['cron','CRON Builder'],['pretty','Форматировать JSON'],['minify','Сжать JSON'],['yaml','JSON → YAML'],['json','YAML → JSON'],['encode','Текст → Base64'],['decode','Base64 → текст'],['jwt','Декодировать JWT'],['uuid','Создать UUID v4'],['hash','SHA-256'],['compare','Сравнить JSON']
 ] as const;
 export type DevOperation = typeof devOperations[number][0];
 function decodeBase64(value:string):string {
@@ -22,6 +22,7 @@ export async function runDevTool(operation:DevOperation,input:string,second=''):
  case 'validate':{const errors=validateJson(input,second);return JSON.stringify({valid:!errors.length,errors},null,2);}
  case 'regex':throw new Error('Regex выполняется в отдельном Web Worker');
  case 'fake':throw new Error('Настройте поля генератора');
+ case 'cron':throw new Error('Настройте расписание в CRON Builder');
  case 'pretty':return JSON.stringify(JSON.parse(input),null,2);
  case 'minify':return JSON.stringify(JSON.parse(input));
  case 'yaml':return stringify(JSON.parse(input));
