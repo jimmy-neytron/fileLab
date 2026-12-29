@@ -11,3 +11,6 @@ test('allOf',()=>assert.equal(validateJson('2','{"allOf":[{"minimum":3},{"type":
 test('oneOf rejects overlapping matches',()=>assert.equal(validateJson('2','{"oneOf":[{"type":"number"},{"type":"integer"}]}').length,1));
 test('not',()=>assert.equal(validateJson('null','{"not":{"type":"null"}}').length,1));
 test('conditional required',()=>assert.equal(validateJson('{"kind":"a"}','{"if":{"properties":{"kind":{"const":"a"}}},"then":{"required":["value"]}}')[0].path,'/value'));
+
+test('exclusive bounds reject equality',()=>{assert.equal(validateJson('3','{"exclusiveMinimum":3}').length,1);assert.equal(validateJson('3','{"exclusiveMaximum":3}').length,1);assert.equal(validateJson('3','{"exclusiveMinimum":2,"exclusiveMaximum":4}').length,0);});
+test('object property limits',()=>{assert.equal(validateJson('{}','{"minProperties":1}').length,1);assert.equal(validateJson('{"a":1}','{"maxProperties":0}').length,1);});
