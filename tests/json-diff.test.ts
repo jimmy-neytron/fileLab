@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {compareJson} from '../src/core/json-diff.ts';
+test('ignores object key order',()=>assert.deepEqual(compareJson('{"a":1,"b":2}','{"b":2,"a":1}'),[]));
+test('reports nested additions removals and changes',()=>assert.deepEqual(compareJson('{"a":{"x":1,"y":null}}','{"a":{"x":2,"z":false}}'),[{kind:'changed',path:'/a/x',before:1,after:2},{kind:'removed',path:'/a/y',before:null},{kind:'added',path:'/a/z',after:false}]));
+test('compares arrays by index',()=>assert.deepEqual(compareJson('[1,2]','[3,2,4]'),[{kind:'changed',path:'/0',before:1,after:3},{kind:'added',path:'/2',after:4}]));
+test('handles root changes',()=>assert.deepEqual(compareJson('null','[]'),[{kind:'changed',path:'',before:null,after:[]}]));
+test('escapes JSON Pointer and handles prototype keys',()=>assert.deepEqual(compareJson('{}','{"a/b~":1,"__proto__":2}'),[{kind:'added',path:'/__proto__',after:2},{kind:'added',path:'/a~1b~0',after:1}]));
+test('labels invalid input',()=>assert.throws(()=>compareJson('{}','{'),/Второй JSON/));
+test('reports removed array values',()=>assert.deepEqual(compareJson('[1,2]','[1]'),[{kind:'removed',path:'/1',before:2}]));
