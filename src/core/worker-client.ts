@@ -86,6 +86,8 @@ export function otherWorker(
   progress: (p: number, message: string) => void,
 ): Promise<Result> {
   const payload = { files: [...files], tool, options: snapshotOptions(options) };
-  const worker = new Worker(new URL('./other.worker.ts', import.meta.url), { type: 'module' });
+  const worker = tool === 'fonts'
+    ? new Worker(new URL('./font.worker.ts', import.meta.url), { type: 'module' })
+    : new Worker(new URL('./other.worker.ts', import.meta.url), { type: 'module' });
   return runWorker(worker, payload, signal, progress);
 }
