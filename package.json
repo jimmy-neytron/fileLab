@@ -27,7 +27,8 @@
     "svgo": "4.0.2",
     "yaml": "^2.7.0",
     "woff2-encoder": "2.0.0",
-    "@ffmpeg/core": "0.12.10"
+    "@ffmpeg/core": "0.12.10",
+    "ajv": "8.17.1"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.3",
