@@ -4,6 +4,7 @@ import { devOperations, runDevTool, type DevOperation } from '../core/dev-tools'
 import { compareJson, type JsonChange } from '../core/json-diff';
 import { convertData, type DataFormat, type Separator } from '../core/data-converter';
 import { generateTypes } from '../core/type-generator';
+import FakeDataGenerator from './FakeDataGenerator.vue';
 import RegexTester from './RegexTester.vue';
 import { download } from '../core/utils';
 const operation=ref<DevOperation>('pretty');
@@ -52,7 +53,8 @@ function save(){download(new Blob([output.value],{type:'text/plain;charset=utf-8
  <p v-if="operation==='schema'||operation==='validate'" class="hint">Подмножество Draft 2020-12: type, properties, required, items, anyOf, enum, const, additionalProperties, minimum, maximum, minLength, maxLength, minItems, maxItems. Другие правила, включая $ref, отклоняются. Ошибки содержат JSON Pointer (пустой путь — корень).</p>
  <p v-if="operation==='compare'" class="hint">Порядок ключей не учитывается. Массивы сравниваются по индексам. Пути представлены в формате JSON Pointer.</p>
   <p v-if="operation==='jwt'" class="hint">Декодирование JWT не проверяет подлинность подписи.</p>
-  <RegexTester v-if="operation==='regex'"/>
+  <FakeDataGenerator v-if="operation==='fake'"/>
+  <RegexTester v-else-if="operation==='regex'"/>
   <div v-else class="dev-grid">
    <div class="field"><template v-if="operation!=='uuid'"><label for="dev-input">Исходные данные</label><textarea id="dev-input" v-model="input" rows="12" spellcheck="false" placeholder="Вставьте данные"/><template v-if="operation==='compare'||operation==='validate'"><label for="dev-second">{{operation==='validate'?'JSON Schema':'Второй JSON'}}</label><textarea id="dev-second" v-model="second" rows="8" spellcheck="false"/></template></template><button class="primary" :disabled="busy" @click="run">{{busy?'Обработка…':operation==='uuid'?'Создать UUID':'Выполнить'}}</button><button v-if="operation!=='uuid'" class="secondary" @click="input='';second=''">Очистить</button></div>
    <div class="field"><label for="dev-output">Результат</label><div v-if="operation==='compare' && changes!==null" id="dev-output" role="region" aria-label="Различия JSON">
