@@ -37,7 +37,7 @@ function render(shape:Shape,depth=0):string{
  }
 }
 export function generateTypes(input:string,name='Root',style:'interface'|'type'='interface'):string{
- if(!/^[A-Z][A-Za-z0-9_$]*$/.test(name))throw new Error('Имя типа должно начинаться с заглавной латинской буквы и содержать только допустимые символы');
+ if(['Array','Record'].includes(name)||!/^[A-Z][A-Za-z0-9_$]*$/.test(name))throw new Error('Имя типа должно начинаться с заглавной латинской буквы и содержать только допустимые символы');
  const shape=infer(JSON.parse(input));
  if(style==='interface'&&shape.kind==='object'&&shape.fields.size)return 'export interface '+name+' '+render(shape)+'\n';
  return 'export type '+name+' = '+render(shape)+';\n';
