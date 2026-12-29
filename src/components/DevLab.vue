@@ -33,7 +33,7 @@ async function run(){
  finally{if(current===revision)busy.value=false;}
 }
 async function copy(){try{await navigator.clipboard.writeText(output.value);notice.value='Скопировано';}catch{notice.value='Не удалось скопировать. Выделите результат вручную.';}}
-function save(){download(new Blob([output.value],{type:'text/plain;charset=utf-8'}),'devlab.'+(operation.value==='types'?'ts':operation.value==='convert'?to.value:operation.value==='yaml'?'yaml':['pretty','minify','json','jwt','compare'].includes(operation.value)?'json':'txt'));}
+function save(){download(new Blob([output.value],{type:'text/plain;charset=utf-8'}),'devlab.'+(operation.value==='types'?'ts':operation.value==='convert'?to.value:operation.value==='yaml'?'yaml':['pretty','minify','json','jwt','compare','schema','validate'].includes(operation.value)?'json':'txt'));}
 </script>
 <template>
  <div class="intro"><div><h1>DevLab</h1><p>Инструменты разработчика. Данные обрабатываются на вашем устройстве.</p></div></div>
@@ -48,10 +48,11 @@ function save(){download(new Blob([output.value],{type:'text/plain;charset=utf-8
  <div v-if="from==='csv'||to==='csv'" class="field"><label for="csv-separator">Разделитель CSV</label><select id="csv-separator" v-model="separator"><option value=",">Запятая</option><option value=";">Точка с запятой</option><option :value="'\t'">Табуляция</option></select><small>CSV использует заголовки; значения читаются как строки, вложенные объекты записываются как JSON. Открывайте недоверенные CSV в таблицах как текст.</small></div>
  <p v-if="from==='xml'||to==='xml'" class="hint">XML: атрибуты обозначаются @, текст — #text, повторяющиеся элементы — массивами. Типы и порядок смешанного содержимого могут не сохраниться.</p>
  </template>
+ <p v-if="operation==='schema'||operation==='validate'" class="hint">Подмножество Draft 2020-12: type, properties, required, items, anyOf, enum, const, additionalProperties, minimum, maximum, minLength, maxLength, minItems, maxItems. Другие правила, включая $ref, отклоняются. Ошибки содержат JSON Pointer (пустой путь — корень).</p>
  <p v-if="operation==='compare'" class="hint">Порядок ключей не учитывается. Массивы сравниваются по индексам. Пути представлены в формате JSON Pointer.</p>
   <p v-if="operation==='jwt'" class="hint">Декодирование JWT не проверяет подлинность подписи.</p>
   <div class="dev-grid">
-   <div class="field"><template v-if="operation!=='uuid'"><label for="dev-input">Исходные данные</label><textarea id="dev-input" v-model="input" rows="12" spellcheck="false" placeholder="Вставьте данные"/><template v-if="operation==='compare'"><label for="dev-second">Второй JSON</label><textarea id="dev-second" v-model="second" rows="8" spellcheck="false"/></template></template><button class="primary" :disabled="busy" @click="run">{{busy?'Обработка…':operation==='uuid'?'Создать UUID':'Выполнить'}}</button><button v-if="operation!=='uuid'" class="secondary" @click="input='';second=''">Очистить</button></div>
+   <div class="field"><template v-if="operation!=='uuid'"><label for="dev-input">Исходные данные</label><textarea id="dev-input" v-model="input" rows="12" spellcheck="false" placeholder="Вставьте данные"/><template v-if="operation==='compare'||operation==='validate'"><label for="dev-second">{{operation==='validate'?'JSON Schema':'Второй JSON'}}</label><textarea id="dev-second" v-model="second" rows="8" spellcheck="false"/></template></template><button class="primary" :disabled="busy" @click="run">{{busy?'Обработка…':operation==='uuid'?'Создать UUID':'Выполнить'}}</button><button v-if="operation!=='uuid'" class="secondary" @click="input='';second=''">Очистить</button></div>
    <div class="field"><label for="dev-output">Результат</label><div v-if="operation==='compare' && changes!==null" id="dev-output" role="region" aria-label="Различия JSON">
  <p v-if="!changes.length" role="status">JSON совпадают.</p>
  <template v-else>
