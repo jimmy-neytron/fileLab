@@ -241,6 +241,8 @@
 
 - CI №151 SUCCESS: 163 unit, 41 E2E + 1 cloud skip, typecheck/build/Deno. №154 (52574313633) выполняется. Ajv 8.17.1 подключён к schema.worker, синхронная компиляция без loadSchema, ограниченный JSON, прежний таймаут. Выделенный путь schema-engine и CSP только для worker; глобальная CSP неизменна. Требуется проверить фактическое имя bundle, заголовки Netlify (пересечение правил), offline precache и браузерный CSP; не считать интеграцию подтверждённой. 5 новых unit (169 ожидаются), 3.12 открыт.
 
+- CI №154 SUCCESS 164 unit, 41 E2E + 1 cloud skip; №163 168/169, strict mode unknown keyword $anchor. Зарегистрирован $anchor без отключения strictSchema. Preview получает CSP по пути worker и документа; добавлен E2E advanced rules + headers + remote ref. prepare-pwa рекурсивно включает schema-engine, фактическая offline проверка ещё нужна. Netlify headers в реальном deployment не проверены. 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
