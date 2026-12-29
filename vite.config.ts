@@ -17,5 +17,5 @@ export default defineConfig(({mode})=>{
       throw new Error('VITE_FILELAB_OFFLINE_PRO_PUBLIC_KEY must contain the P-256 SPKI public key.');
     }
   }
-  return {plugins:[vue()],build:{target:'es2022'},worker:{format:'es'},optimizeDeps:{exclude:['@ffmpeg/ffmpeg']}};
+  return {plugins:[vue()],build:{target:'es2022'},worker:{format:'es',rollupOptions:{output:{entryFileNames:chunk=>chunk.name==='schema.worker'?'schema-engine/[name]-[hash].js':'assets/[name]-[hash].js'}}},optimizeDeps:{exclude:['@ffmpeg/ffmpeg']}};
 });
