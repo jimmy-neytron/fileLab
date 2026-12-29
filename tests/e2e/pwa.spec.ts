@@ -174,3 +174,23 @@ test('a verified account is remembered offline and its Pro status is refreshed o
   await expect(page.locator('.pro-top')).toHaveText('Free', {timeout:30000});
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('filelab:offline-pro') || 'null'))).toBeNull();
 });
+
+test('Ajv schema worker validates from a fresh offline precache', async ({ page, context }) => {
+  await prepare(page);
+  const cached = await page.evaluate(async () => {
+    const entries = await Promise.all((await caches.keys()).map(async name => (await caches.open(name)).keys()));
+    return entries.flat().some(request => new URL(request.url).pathname.startsWith('/schema-engine/') && request.url.endsWith('.js'));
+  });
+  expect(cached).toBe(true);
+  await context.setOffline(true);
+  await page.goto('/devlab');
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+  await page.locator('#dev-operation').selectOption('validate');
+  await page.locator('#dev-input').fill('{"a":1}');
+  await page.locator('#dev-second').fill('{"allOf":[{"properties":{"a":{"type":"number"}}}],"unevaluatedProperties":false}');
+  await page.getByRole('button', { name: 'Выполнить', exact: true }).click();
+  await expect(page.locator('#dev-output')).toHaveValue(/"valid": true/);
+  await page.locator('#dev-input').fill('{"a":1,"b":2}');
+  await page.getByRole('button', { name: 'Выполнить', exact: true }).click();
+  await expect(page.locator('#dev-output')).toHaveValue(/"valid": false/);
+});
