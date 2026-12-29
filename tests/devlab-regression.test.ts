@@ -17,3 +17,7 @@ test('object property limits',()=>{assert.equal(validateJson('{}','{"minProperti
 
 test('invalid schema bounds rejected',()=>{for(const schema of ['{"minProperties":-1}','{"maxProperties":1.5}','{"exclusiveMinimum":"3"}'])assert.throws(()=>validateJson('{}',schema));});
 test('propertyNames validates keys',()=>assert.equal(validateJson('{"abc":1}','{"propertyNames":{"minLength":4}}')[0].path,'/abc'));
+
+test('local refs resolve escaped names',()=>assert.equal(validateJson('1','{"$defs":{"a/b":{"type":"string"}},"$ref":"#/$defs/a~1b"}').length,1));
+test('external and cyclic refs rejected',()=>{assert.throws(()=>validateJson('1','{"$ref":"https://example.test/schema"}'));assert.throws(()=>validateJson('1','{"$ref":"#"}'));});
+test('pattern requires worker opt-in',()=>{assert.throws(()=>validateJson('"abc"','{"pattern":"^a"}'));assert.equal(validateJson('"abc"','{"pattern":"^a"}',true).length,0);assert.equal(validateJson('"abc"','{"pattern":"^z"}',true).length,1);});
