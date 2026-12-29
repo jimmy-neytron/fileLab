@@ -8,6 +8,10 @@ export function inspectOpenApi(source:string):ApiDocument{
  if(source.length>2000000)throw Error('Спецификация превышает 2 млн символов');
  const root:unknown=parse(source,{maxAliasCount:50});
  if(!obj(root)||typeof root.openapi!=='string'||!/^3\.[01]\.\d+$/.test(root.openapi))throw Error('Ожидается OpenAPI 3.0 или 3.1');
+ // Bound expanded YAML aliases and reject cycles before rendering or serializing.
+ let nodes=0;const active=new Set<object>();
+ function inspect(value:unknown,depth=0):void{if(++nodes>100000||depth>100)throw Error('Слишком сложная спецификация');if(value===null||typeof value!=='object')return;if(active.has(value))throw Error('Циклическая YAML ссылка');active.add(value);for(const child of Object.values(value))inspect(child,depth+1);active.delete(value);}
+ inspect(root);
  const issues:string[]=[],operations:ApiOperation[]=[];
  const info=obj(root.info)?root.info:{};
  if(typeof info.title!=='string'||typeof info.version!=='string')issues.push('info.title и info.version обязательны');
