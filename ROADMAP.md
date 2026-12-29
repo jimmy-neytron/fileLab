@@ -251,6 +251,8 @@
 
 - CI №175 (52603634722, 34326ae): 169/169 unit, typecheck/build/Deno успешно; 39 E2E passed, 4 failed, 1 skip. CSP Ajv, offline Ajv и FFmpeg прошли. Остались WOFF2 (TTF/OTF, preview) и общий offline E2E. 981ebaf — добавлена диагностика browser console/pageerror/requestfailed и явного error-status в fonts matrix; причина WOFF2 пока не доказана, диагностика ожидает CI. Этап 1 восстановления CI открыт; этапы 2 Netlify, 3 расширенные Ajv тесты, 4 аудит DevLab после него. 3.12 открыт.
 
+- WOFF2: исходники itskyedo/woff2-encoder v2.0.0, build/woff2-wasm.js: craftInvokerFunction вызывает newFunc(Function,args1).apply(null,args2); wasm декодируется из встроенного base64, fetch не нужен. Это несовместимо с wasm-unsafe-eval без JS unsafe-eval. 4be7ebc/7c0291d/a836f16 — отдельный font.worker и удаление кодека из общего worker; fd32b4b/fe55ae3 — путь font-engine и CSP script-src self unsafe-eval, connect-src none, worker-src none, object-src none в Preview/Netlify. Глобальная CSP и Ajv не ослаблены. CI №176/177 на момент проверки выполнялись, логи недоступны (404). Исправление требует подтверждения E2E и реальных Netlify headers; 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
