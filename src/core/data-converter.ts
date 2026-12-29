@@ -65,8 +65,10 @@ function toXml(value:unknown):string{
  parseXml(result);return result;
 }
 export function convertData(input:string,from:DataFormat,to:DataFormat,separator:Separator=','):string{
+ if(input.length>2000000)throw Error('Превышен лимит размера данных');
  if(!input.trim())throw new Error('Введите исходные данные');
  const value=from==='json'?JSON.parse(input):from==='yaml'?parse(input,{maxAliasCount:100}):from==='csv'?parseCsv(input,separator):parseXml(input);
+ let nodes=0;const active=new Set<object>();function inspect(v:unknown,depth=0):void{if(++nodes>100000||depth>100)throw Error('Слишком сложные данные');if(v===null||typeof v!=='object')return;if(active.has(v))throw Error('Циклическая YAML ссылка');active.add(v);for(const x of Object.values(v))inspect(x,depth+1);active.delete(v);}inspect(value);
  if(to==='json')return JSON.stringify(value,null,2);
  if(to==='yaml')return stringify(value);
  if(to==='csv')return toCsv(value,separator);
