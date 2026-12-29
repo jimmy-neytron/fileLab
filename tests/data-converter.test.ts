@@ -10,3 +10,6 @@ test('CSV unions columns',()=>assert.equal(toCsv([{a:1},{b:2}]),'a,b\r\n1,\r\n,2
 test('JSON YAML roundtrip',()=>assert.deepEqual(JSON.parse(convertData(convertData('{"a":[1,true]}','json','yaml'),'yaml','json')),{a:[1,true]}));
 test('CSV JSON conversion',()=>assert.deepEqual(JSON.parse(convertData('a,b\n1,2','csv','json')),[{a:'1',b:'2'}]));
 test('rejects XML DTD before parsing',()=>assert.throws(()=>convertData('<!DOCTYPE a><a/>','xml','json'),/DTD/));
+
+test('converter rejects oversized and deeply nested input',()=>{assert.throws(()=>convertData(' '.repeat(2000001),'json','yaml'),/лимит/);assert.throws(()=>convertData('['.repeat(102)+'0'+']'.repeat(102),'json','yaml'),/сложные/);});
+test('converter rejects cyclic YAML and excessive node counts',()=>{assert.throws(()=>convertData('a: &a [*a]','yaml','json'),/Циклическая|alias/i);assert.throws(()=>convertData(JSON.stringify(Array(100001).fill(0)),'json','yaml'),/сложные/);});
