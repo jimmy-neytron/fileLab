@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateFakeData,fieldTypes} from '../src/core/fake-data.ts';
+const fields=[{name:'id',type:'id'},{name:'uuid',type:'uuid'},{name:'email',type:'email'}] as const;
+const run=(seed='test')=>generateFakeData([...fields],5,'en',seed);
+test('same seed reproduces data',()=>assert.deepEqual(run(),run()));
+test('different seeds change data',()=>assert.notDeepEqual(run(),run('other')));
+test('sequential IDs and reserved email domain',()=>{assert.deepEqual(run().map(x=>x.id),[1,2,3,4,5]);assert.ok(run().every(x=>String(x.email).endsWith('@example.test')));});
+test('UUID version and variant',()=>assert.ok(run().every(x=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(String(x.uuid)))));
+test('locale changes names',()=>assert.match(String(generateFakeData([{name:'name',type:'firstName'}],1,'ru','test')[0].name),/[А-Яа-я]/));
+test('all field types produce values',()=>assert.equal(Object.keys(generateFakeData(fieldTypes.map(type=>({name:type,type})),1,'en','test')[0]).length,fieldTypes.length));
+test('rejects invalid counts',()=>{assert.throws(()=>generateFakeData([...fields],0,'en','x'));assert.throws(()=>generateFakeData([...fields],10001,'en','x'));});
+test('rejects duplicate names',()=>assert.throws(()=>generateFakeData([{name:'x',type:'id'},{name:'x',type:'text'}],1,'en','x')));
