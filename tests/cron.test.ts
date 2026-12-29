@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseCron,nextCron,explainCron} from '../src/core/cron.ts';
+test('steps and ranges',()=>assert.deepEqual([...parseCron('*/15 9-10 * * 1,7')[0].values],[0,15,30,45]));
+test('Sunday aliases',()=>assert.deepEqual([...parseCron('0 0 * * 0,7')[4].values],[0]));
+test('invalid fields',()=>{for(const s of ['* * *','60 * * * *','*/0 * * * *','* * 0 * *','* * * * MON'])assert.throws(()=>parseCron(s));});
+test('strictly future occurrences',()=>assert.deepEqual(nextCron('*/5 * * * *','UTC',new Date('2025-01-01T00:00:00Z'),2),['2025-01-01T00:05:00.000Z','2025-01-01T00:10:00.000Z']));
+test('timezone offset',()=>assert.equal(nextCron('0 9 * * *','Europe/Moscow',new Date('2025-01-01T05:59:00Z'),1)[0],'2025-01-01T06:00:00.000Z'));
+test('day fields OR',()=>assert.equal(nextCron('0 0 1 * 3','UTC',new Date('2025-01-07T23:59:00Z'),1)[0],'2025-01-08T00:00:00.000Z'));
+test('DST repeated hour',()=>assert.deepEqual(nextCron('30 1 * * *','Europe/London',new Date('2025-10-26T00:00:00Z'),2),['2025-10-26T00:30:00.000Z','2025-10-26T01:30:00.000Z']));
+test('invalid timezone',()=>assert.throws(()=>nextCron('* * * * *','Invalid/Zone',new Date(),1)));
+test('Russian explanation',()=>assert.match(explainCron('0 9 * * 1'),/понедельник/));
