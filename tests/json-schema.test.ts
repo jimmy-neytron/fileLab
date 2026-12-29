@@ -24,3 +24,5 @@ test('uniqueItems compares objects independent of key order',()=>{assert.equal(v
 test('schema generation rejects oversized input',()=>assert.throws(()=>generateSchema(' '.repeat(500001)),/лимит/));
 
 test('schema annotations do not impose assertions',()=>{assert.deepEqual(validateJson('42','{"default":0,"examples":[1],"readOnly":true,"deprecated":true,"$comment":"metadata"}'),[]);assert.throws(()=>validateJson('42','{"readOnly":"yes"}'));});
+
+test('patternProperties combines matching schemas and excludes additional properties',()=>{const s='{"properties":{"abc":{"type":"number"}},"patternProperties":{"^a":{"minimum":2},"c$":{"maximum":4}},"additionalProperties":false}';assert.deepEqual(validateJson('{"abc":3}',s,true),[]);assert.equal(validateJson('{"abc":1}',s,true)[0].path,'/abc');assert.equal(validateJson('{"other":3}',s,true)[0].path,'/other');assert.throws(()=>validateJson('{"abc":3}',s),/Web Worker/);});
