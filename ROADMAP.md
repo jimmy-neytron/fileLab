@@ -249,6 +249,8 @@
 
 - CI №171 (52578598986, 3e55d53) FAILURE: 169/169 unit, typecheck/build/Deno успешно; 30 E2E passed, 13 failed, 1 skip. Offline Ajv passed (1.5 s), bundle schema-engine/schema.worker-BvoHPN5x.js подтверждён. CSP probe через page.evaluate вернул false (CDP может обходить CSP); c2a14da использует Runtime.evaluate с allowUnsafeEvalBlockedByCSP:false. Регрессия FFmpeg/WOFF2 и общего offline E2E: гипотеза блокировки локальных blob fetch политикой connect-src; 95d2a5d и a28f04f добавляют blob: в connect-src Preview/Netlify, не разрешая JS unsafe-eval в документе и не меняя connect-src none Worker Ajv. Причина WOFF2 отдельно не доказана. Исправления ожидают CI; реальные Netlify headers и аудит открыты. 3.12 открыт.
 
+- CI №175 (52603634722, 34326ae): 169/169 unit, typecheck/build/Deno успешно; 39 E2E passed, 4 failed, 1 skip. CSP Ajv, offline Ajv и FFmpeg прошли. Остались WOFF2 (TTF/OTF, preview) и общий offline E2E. 981ebaf — добавлена диагностика browser console/pageerror/requestfailed и явного error-status в fonts matrix; причина WOFF2 пока не доказана, диагностика ожидает CI. Этап 1 восстановления CI открыт; этапы 2 Netlify, 3 расширенные Ajv тесты, 4 аудит DevLab после него. 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
