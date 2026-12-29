@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue';
 import { devOperations, runDevTool, type DevOperation } from '../core/dev-tools';
 import { compareJson, type JsonChange } from '../core/json-diff';
 import { convertData, type DataFormat, type Separator } from '../core/data-converter';
@@ -29,11 +29,22 @@ const counts=computed(()=>({added:changes.value?.filter(c=>c.kind==='added').len
 const visibleChanges=computed(()=>changes.value?.filter(c=>filter.value==='all'||c.kind===filter.value)??[]);
 const labels={added:'Добавлено',removed:'Удалено',changed:'Изменено'};
 let revision=0;
-watch([operation,input,second,from,to,separator,typeName,typeStyle],()=>{revision++;changes.value=null;filter.value='all';output.value='';error.value='';notice.value='';busy.value=false;},{flush:'sync'});
+let cancelSchema: (()=>void)|undefined;
+onBeforeUnmount(()=>{revision++;cancelSchema?.();});
+function schemaInWorker(input:string,schema:string):Promise<string>{return new Promise((resolve,reject)=>{
+ const worker=new Worker(new URL('../core/schema.worker.ts',import.meta.url),{type:'module'});
+ const finish=()=>{clearTimeout(timer);worker.terminate();cancelSchema=undefined;};
+ const timer=setTimeout(()=>{finish();reject(Error('Превышен лимит времени проверки схемы'));},3000);
+ cancelSchema=()=>{finish();reject(Error('Проверка отменена'));};
+ worker.onmessage=e=>{finish();if(e.data.ok)resolve(e.data.result);else reject(Error(e.data.error));};
+ worker.onerror=()=>{finish();reject(Error('Ошибка Web Worker'));};
+ worker.postMessage({input,schema});
+});}
+watch([operation,input,second,from,to,separator,typeName,typeStyle],()=>{revision++;cancelSchema?.();changes.value=null;filter.value='all';output.value='';error.value='';notice.value='';busy.value=false;},{flush:'sync'});
 async function run(){
  const current=++revision;
  busy.value=true;error.value='';notice.value='';output.value='';
- try{if(operation.value==='types'){output.value=generateTypes(input.value,typeName.value,typeStyle.value);return;}if(operation.value==='convert'){output.value=convertData(input.value,from.value,to.value,separator.value);return;}if(operation.value==='compare'){changes.value=compareJson(input.value,second.value);output.value=JSON.stringify(changes.value,null,2);filter.value='all';return;}const result=await runDevTool(operation.value,input.value,second.value);if(current===revision)output.value=result;}
+ try{if(operation.value==='types'){output.value=generateTypes(input.value,typeName.value,typeStyle.value);return;}if(operation.value==='convert'){output.value=convertData(input.value,from.value,to.value,separator.value);return;}if(operation.value==='compare'){changes.value=compareJson(input.value,second.value);output.value=JSON.stringify(changes.value,null,2);filter.value='all';return;}const result=operation.value==='validate'?await schemaInWorker(input.value,second.value):await runDevTool(operation.value,input.value,second.value);if(current===revision)output.value=result;}
  catch(e){if(current===revision)error.value=e instanceof Error?e.message:'Не удалось обработать данные';}
  finally{if(current===revision)busy.value=false;}
 }
@@ -53,7 +64,7 @@ function save(){download(new Blob([output.value],{type:'text/plain;charset=utf-8
  <div v-if="from==='csv'||to==='csv'" class="field"><label for="csv-separator">Разделитель CSV</label><select id="csv-separator" v-model="separator"><option value=",">Запятая</option><option value=";">Точка с запятой</option><option :value="'\t'">Табуляция</option></select><small>CSV использует заголовки; значения читаются как строки, вложенные объекты записываются как JSON. Открывайте недоверенные CSV в таблицах как текст.</small></div>
  <p v-if="from==='xml'||to==='xml'" class="hint">XML: атрибуты обозначаются @, текст — #text, повторяющиеся элементы — массивами. Типы и порядок смешанного содержимого могут не сохраниться.</p>
  </template>
- <p v-if="operation==='schema'||operation==='validate'" class="hint">Подмножество Draft 2020-12: type, properties, required, items, anyOf, allOf, oneOf, not, if/then/else, enum, const, additionalProperties, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minProperties, maxProperties, propertyNames, minLength, maxLength, minItems, maxItems. Другие правила, включая $ref, отклоняются. Ошибки содержат JSON Pointer (пустой путь — корень).</p>
+ <p v-if="operation==='schema'||operation==='validate'" class="hint">Подмножество Draft 2020-12: type, properties, required, items, anyOf, allOf, oneOf, not, if/then/else, enum, const, additionalProperties, minimum, maximum, exclusiveMinimum, exclusiveMaximum, minProperties, maxProperties, propertyNames, minLength, maxLength, minItems, maxItems. Поддерживаются локальные $ref, $defs и pattern (Web Worker, лимит 3 секунды). Внешние ссылки и другие правила отклоняются. Ошибки содержат JSON Pointer (пустой путь — корень).</p>
  <p v-if="operation==='compare'" class="hint">Порядок ключей не учитывается. Массивы сравниваются по индексам. Пути представлены в формате JSON Pointer.</p>
   <p v-if="operation==='jwt'" class="hint">Декодирование JWT не проверяет подлинность подписи.</p>
   <UrlTimeTools v-if="operation==='url'||operation==='timestamp'" :mode="operation"/>
