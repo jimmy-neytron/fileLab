@@ -1,5 +1,5 @@
-import { generateSchema, validateJson } from './json-schema';
-import { generateTypes } from './type-generator';
+import { generateSchema, validateJson } from './json-schema.ts';
+import { generateTypes } from './type-generator.ts';
 import { parse, stringify } from 'yaml';
 export const devOperations = [
  ['convert','Конвертер JSON / YAML / XML / CSV'],['types','JSON → TypeScript'],['schema','JSON → JSON Schema'],['validate','Проверить JSON по схеме'],['regex','Regex Tester'],['fake','Генератор тестовых данных'],['cron','CRON Builder'],['openapi','OpenAPI Viewer'],['url','URL Encoder / Decoder'],['timestamp','Unix Timestamp'],['pretty','Форматировать JSON'],['minify','Сжать JSON'],['yaml','JSON → YAML'],['json','YAML → JSON'],['encode','Текст → Base64'],['decode','Base64 → текст'],['jwt','Декодировать JWT'],['uuid','Создать UUID v4'],['hash','SHA-256'],['compare','Сравнить JSON']
@@ -25,7 +25,7 @@ export async function runDevTool(operation:DevOperation,input:string,second=''):
  case 'cron':throw new Error('Настройте расписание в CRON Builder');
  case 'openapi':throw new Error('Откройте спецификацию в OpenAPI Viewer');
  case 'url':case 'timestamp':throw new Error('Используйте настройки инструмента');
- case 'pretty':return JSON.stringify(JSON.parse(input),null,2);
+ case 'pretty':return JSON.stringify(JSON.parse(input,{maxAliasCount:50}),null,2);
  case 'minify':return JSON.stringify(JSON.parse(input));
  case 'yaml':return stringify(JSON.parse(input));
  case 'json':return JSON.stringify(parse(input),null,2);
