@@ -26,3 +26,5 @@ test('schema generation rejects oversized input',()=>assert.throws(()=>generateS
 test('schema annotations do not impose assertions',()=>{assert.deepEqual(validateJson('42','{"default":0,"examples":[1],"readOnly":true,"deprecated":true,"$comment":"metadata"}'),[]);assert.throws(()=>validateJson('42','{"readOnly":"yes"}'));});
 
 test('patternProperties combines matching schemas and excludes additional properties',()=>{const s='{"properties":{"abc":{"type":"number"}},"patternProperties":{"^a":{"minimum":2},"c$":{"maximum":4}},"additionalProperties":false}';assert.deepEqual(validateJson('{"abc":3}',s,true),[]);assert.equal(validateJson('{"abc":1}',s,true)[0].path,'/abc');assert.equal(validateJson('{"other":3}',s,true)[0].path,'/other');assert.throws(()=>validateJson('{"abc":3}',s),/Web Worker/);});
+
+test('multipleOf handles decimal fractions and rejects invalid divisors',()=>{assert.deepEqual(validateJson('0.3','{"multipleOf":0.1}'),[]);assert.deepEqual(validateJson('-3e-7','{"multipleOf":1e-7}'),[]);assert.equal(validateJson('0.31','{"multipleOf":0.1}').length,1);assert.throws(()=>validateJson('1','{"multipleOf":0}'));});
