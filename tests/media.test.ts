@@ -15,3 +15,5 @@ test('audio codec mappings and bitrate',()=>{
 test('bad trim and unsupported output rejected',()=>{
  assert.throws(()=>buildMediaArgs('input','output','video',{...defaults('video'),start:5,end:2}));assert.throws(()=>buildMediaArgs('input','output','audio',{...defaults('audio'),format:'bad'}));
 });
+
+test('WebM bounds VP9 encoder resources and retains audio',()=>{const args=buildMediaArgs('in.mov','out.webm','video',{...defaults('video'),format:'webm'});for(const [key,value] of Object.entries({'-deadline':'realtime','-cpu-used':'6','-row-mt':'0','-tile-columns':'0','-lag-in-frames':'0','-pix_fmt':'yuv420p'}))assert.equal(args[args.indexOf(key)+1],value);assert.equal(args[args.lastIndexOf('-threads')+1],'1');assert.ok(args.includes('libvpx-vp9'));assert.ok(args.includes('libopus'));});
