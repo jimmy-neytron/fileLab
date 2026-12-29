@@ -22,3 +22,5 @@ test('contains counts matching items',()=>{const s='{"contains":{"type":"number"
 test('uniqueItems compares objects independent of key order',()=>{assert.equal(validateJson('[{"a":1,"b":2},{"b":2,"a":1}]','{"uniqueItems":true}').length,1);assert.deepEqual(validateJson('[1,"1",null]','{"uniqueItems":true}'),[]);assert.throws(()=>validateJson('[]','{"uniqueItems":1}'));});
 
 test('schema generation rejects oversized input',()=>assert.throws(()=>generateSchema(' '.repeat(500001)),/лимит/));
+
+test('schema annotations do not impose assertions',()=>{assert.deepEqual(validateJson('42','{"default":0,"examples":[1],"readOnly":true,"deprecated":true,"$comment":"metadata"}'),[]);assert.throws(()=>validateJson('42','{"readOnly":"yes"}'));});
