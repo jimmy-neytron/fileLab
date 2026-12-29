@@ -237,6 +237,8 @@
 
 - CI №142 (52572804752, 52b2973) SUCCESS: 161/161 unit, typecheck/build/Deno, 41 E2E passed, 1 cloud skip. WebM VP8/Opus успешно кодируется и декодируется (1.9 с). CI №147 (52573165282, 38d8e18): unit/typecheck/build/Deno прошли, E2E выполняется. Добавлены multipleOf с десятичной арифметикой BigInt и бюджет рекурсивного сравнения enum/const, тест и подсказка. 163 unit ожидают CI; полная совместимость Draft и аудит не завершены. 3.12 открыт.
 
+- CI №147 SUCCESS: 162/162 unit, typecheck/build/Deno, 41 E2E + 1 cloud skip. №151 (52573682262): unit/typecheck/build/Deno прошли, E2E выполняется. Аудит Draft: unevaluatedProperties/Items требуют учёта аннотаций успешных ветвей, $id/$anchor/$dynamicRef — графа ресурсов и динамической области. Ajv 2020 предпочтительнее самостоятельного расширения, но netlify.toml запрещает JS unsafe-eval (wasm-unsafe-eval не разрешает new Function). Не ослаблять глобальную CSP; исследовать отдельный worker с ограниченной CSP и connect-src none, тестировать production headers. Пока сохраняется явно обозначенное подмножество. Добавлен ограниченный разбор JSON с отклонением Infinity и глубины даже при true schema. 164 unit ожидают CI. 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
