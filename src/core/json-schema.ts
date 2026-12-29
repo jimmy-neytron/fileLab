@@ -6,7 +6,7 @@ export function inferSchema(v:unknown,depth=0):Schema{
  if(typeof v==='object'){const entries=Object.entries(v);return {type:'object',properties:Object.fromEntries(entries.map(([k,x])=>[k,inferSchema(x,depth+1)])),required:entries.map(([k])=>k)};}
  return {type:typeof v};
 }
-export function generateSchema(input:string){return JSON.stringify({$schema:'https://json-schema.org/draft/2020-12/schema',...inferSchema(JSON.parse(input))},null,2);}
+export function generateSchema(input:string){if(input.length>500000)throw Error('Превышен лимит размера JSON');return JSON.stringify({$schema:'https://json-schema.org/draft/2020-12/schema',...inferSchema(JSON.parse(input))},null,2);}
 export type ValidationIssue={path:string;message:string};
 const supported=new Set(['$schema','$defs','$ref','pattern','prefixItems','contains','minContains','maxContains','uniqueItems','dependentRequired','dependentSchemas','title','description','type','properties','required','items','anyOf','allOf','oneOf','not','if','then','else','enum','const','additionalProperties','propertyNames','minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems']);
 const types=['null','boolean','number','integer','string','array','object'];
@@ -45,7 +45,7 @@ function resolveRef(root:unknown,ref:string):unknown{
 function validate(v:unknown,s:unknown,p:string,depth=0,budget:{remaining:number;root:unknown;allowPattern:boolean}={remaining:100000,root:s,allowPattern:false}):ValidationIssue[]{
  if(--budget.remaining<0)throw Error('Превышен лимит сложности валидации');
  if(depth>100)throw Error('Слишком глубокие данные');
- const errors:ValidationIssue[]=[];const fail=(message:string,path=p)=>errors.push({path,message});
+ const errors:ValidationIssue[]=[];const fail=(message:string,path=p)=>{if(--budget.remaining<0)throw Error('Превышен лимит сложности валидации');errors.push({path,message});};
  if(s===true)return errors;if(s===false){fail('Значение запрещено схемой');return errors;}if(!object(s))throw Error('Некорректная схема');
  if(typeof s.$ref==='string'){const target=resolveRef(budget.root,s.$ref);checkSchema(target);errors.push(...validate(v,target,p,depth+1,budget));}
  if(typeof s.pattern==='string'){if(!budget.allowPattern)throw Error('pattern доступен только в Web Worker');if(typeof v==='string'&&!new RegExp(s.pattern,'u').test(v))fail('Не соответствует pattern');}
