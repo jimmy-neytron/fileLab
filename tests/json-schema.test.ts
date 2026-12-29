@@ -20,3 +20,5 @@ test('dependentSchemas applies to entire object',()=>assert.equal(validateJson('
 test('contains counts matching items',()=>{const s='{"contains":{"type":"number"},"minContains":2,"maxContains":3}';assert.equal(validateJson('[1,"a"]',s).length,1);assert.deepEqual(validateJson('[1,2,"a"]',s),[]);assert.equal(validateJson('[1,2,3,4]',s).length,1);assert.deepEqual(validateJson('[]','{"contains":true,"minContains":0}'),[]);});
 
 test('uniqueItems compares objects independent of key order',()=>{assert.equal(validateJson('[{"a":1,"b":2},{"b":2,"a":1}]','{"uniqueItems":true}').length,1);assert.deepEqual(validateJson('[1,"1",null]','{"uniqueItems":true}'),[]);assert.throws(()=>validateJson('[]','{"uniqueItems":1}'));});
+
+test('schema generation rejects oversized input',()=>assert.throws(()=>generateSchema(' '.repeat(500001)),/лимит/));
