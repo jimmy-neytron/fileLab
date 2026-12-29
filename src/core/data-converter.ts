@@ -27,7 +27,7 @@ export function toCsv(value:unknown,separator:Separator=','):string{
  const records=rows as Record<string,unknown>[];
  const headers=[...new Set(records.flatMap(Object.keys))];
  if(!headers.length||headers.some(h=>!h))throw new Error('Нет допустимых заголовков CSV');
- const quote=(s:string)=>s.includes(separator)||/["\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+ const quote=(s:string)=>s===''||s.includes(separator)||/["\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
  return [headers.map(quote).join(separator),...records.map(r=>headers.map(h=>{const v=Object.prototype.hasOwnProperty.call(r,h)?r[h]:null;return quote(v==null?'':typeof v==='object'?JSON.stringify(v):String(v));}).join(separator))].join('\r\n');
 }
 function parseXml(input:string):unknown{
