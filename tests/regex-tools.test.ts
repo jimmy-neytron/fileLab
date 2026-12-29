@@ -10,3 +10,5 @@ test('zero length unicode matches',()=>assert.deepEqual(run('(?:)','😀','gu').
 test('invalid pattern and flags',()=>{assert.throws(()=>run('[','a'));assert.throws(()=>run('a','a','gg'));});
 test('caps displayed matches',()=>{const r=run('a','a'.repeat(1001));assert.equal(r.matches.length,1000);assert.equal(r.truncated,true);});
 test('limits input size',()=>assert.throws(()=>run('a','a'.repeat(200001))));
+
+test('bounds numbered and named replacement expansion',()=>{assert.throws(()=>run('(a+)','a'.repeat(10000),'g','$1'.repeat(100)));assert.throws(()=>run('(?<x>a+)','a'.repeat(10000),'g','$<x>'.repeat(100)));});
