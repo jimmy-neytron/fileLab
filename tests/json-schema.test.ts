@@ -16,3 +16,5 @@ test('prefixItems validates tuple and items validates remainder',()=>{const sche
 
 test('dependentRequired uses own properties',()=>{const s='{"dependentRequired":{"a":["b"]}}';assert.equal(validateJson('{"a":null}',s)[0].path,'/b');assert.deepEqual(validateJson('{}',s),[]);assert.deepEqual(validateJson('{"a":1,"b":2}',s),[]);});
 test('dependentSchemas applies to entire object',()=>assert.equal(validateJson('{"a":1}','{"dependentSchemas":{"a":{"required":["b"]}}}')[0].path,'/b'));
+
+test('contains counts matching items',()=>{const s='{"contains":{"type":"number"},"minContains":2,"maxContains":3}';assert.equal(validateJson('[1,"a"]',s).length,1);assert.deepEqual(validateJson('[1,2,"a"]',s),[]);assert.equal(validateJson('[1,2,3,4]',s).length,1);assert.deepEqual(validateJson('[]','{"contains":true,"minContains":0}'),[]);});
