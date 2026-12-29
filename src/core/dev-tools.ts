@@ -25,10 +25,10 @@ export async function runDevTool(operation:DevOperation,input:string,second=''):
  case 'cron':throw new Error('Настройте расписание в CRON Builder');
  case 'openapi':throw new Error('Откройте спецификацию в OpenAPI Viewer');
  case 'url':case 'timestamp':throw new Error('Используйте настройки инструмента');
- case 'pretty':return JSON.stringify(JSON.parse(input,{maxAliasCount:50}),null,2);
+ case 'pretty':return JSON.stringify(JSON.parse(input),null,2);
  case 'minify':return JSON.stringify(JSON.parse(input));
  case 'yaml':return stringify(JSON.parse(input));
- case 'json':return JSON.stringify(parse(input),null,2);
+ case 'json':return JSON.stringify(parse(input,{maxAliasCount:50}),null,2);
  case 'encode':return btoa(Array.from(new TextEncoder().encode(input),byte=>String.fromCharCode(byte)).join(''));
  case 'decode':return decodeBase64(input);
  case 'jwt':{
