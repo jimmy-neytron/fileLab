@@ -1,0 +1,16 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {transformUrlText,inspectUrl,updateQuery,fromTimestamp,fromIsoDate} from '../src/core/url-time.ts';
+test('unicode roundtrip',()=>assert.equal(transformUrlText(transformUrlText('Привет + &','encode'),'decode'),'Привет + &'));
+test('form encoding',()=>assert.equal(transformUrlText('a+b c','encode',true),'a%2Bb+c'));
+test('form decoding',()=>assert.equal(transformUrlText('a%2Bb+c','decode',true),'a+b c'));
+test('malformed encoding rejected',()=>assert.throws(()=>transformUrlText('%ZZ','decode')));
+test('duplicate query keys',()=>assert.deepEqual(inspectUrl('https://example.test/?a=1&a=2').query,[{key:'a',value:'1'},{key:'a',value:'2'}]));
+test('query edit preserves fragment',()=>assert.equal(updateQuery('https://example.test/?old=1#x',[{key:'a',value:'a b'},{key:'a',value:''}]),'https://example.test/?a=a+b&a=#x'));
+test('rejects non-http URL',()=>assert.throws(()=>inspectUrl('javascript:alert(1)')));
+test('epoch seconds and milliseconds',()=>assert.deepEqual(fromTimestamp('1.234','seconds','UTC'),fromTimestamp('1234','milliseconds','UTC')));
+test('negative timestamp',()=>assert.equal(fromTimestamp('-1','seconds','UTC').iso,'1969-12-31T23:59:59.000Z'));
+test('explicit offset',()=>assert.equal(fromIsoDate('2025-01-01T03:00:00+03:00','UTC').iso,'2025-01-01T00:00:00.000Z'));
+test('invalid calendar date',()=>assert.throws(()=>fromIsoDate('2025-02-29T00:00:00Z','UTC')));
+test('requires explicit offset',()=>assert.throws(()=>fromIsoDate('2025-01-01T00:00:00','UTC')));
+test('invalid timezone and timestamp',()=>{assert.throws(()=>fromTimestamp('0','seconds','Invalid/Zone'));assert.throws(()=>fromTimestamp('1.5','milliseconds','UTC'));});
