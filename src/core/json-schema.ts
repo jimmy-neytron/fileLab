@@ -8,7 +8,7 @@ export function inferSchema(v:unknown,depth=0):Schema{
 }
 export function generateSchema(input:string){if(input.length>500000)throw Error('Превышен лимит размера JSON');return JSON.stringify({$schema:'https://json-schema.org/draft/2020-12/schema',...inferSchema(JSON.parse(input))},null,2);}
 export type ValidationIssue={path:string;message:string};
-const supported=new Set(['$schema','$defs','$ref','pattern','prefixItems','contains','minContains','maxContains','uniqueItems','dependentRequired','dependentSchemas','title','description','type','properties','required','items','anyOf','allOf','oneOf','not','if','then','else','enum','const','additionalProperties','propertyNames','minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems']);
+const supported=new Set(['$schema','$defs','$ref','pattern','prefixItems','contains','minContains','maxContains','uniqueItems','dependentRequired','default','examples','deprecated','readOnly','writeOnly','$comment','dependentSchemas','title','description','type','properties','required','items','anyOf','allOf','oneOf','not','if','then','else','enum','const','additionalProperties','propertyNames','minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems']);
 const types=['null','boolean','number','integer','string','array','object'];
 const object=(v:unknown):v is Schema=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 function checkSchema(s:unknown,depth=0):void{
@@ -27,6 +27,9 @@ function checkSchema(s:unknown,depth=0):void{
  if('properties' in s){if(!object(s.properties))throw Error('Некорректный properties');Object.values(s.properties).forEach(x=>checkSchema(x,depth+1));}
  for(const k of ['items','contains','additionalProperties','propertyNames','not','if','then','else'])if(k in s)checkSchema(s[k],depth+1);
  for(const k of ['anyOf','allOf','oneOf','prefixItems'])if(k in s){const list=s[k];if(!Array.isArray(list)||!list.length)throw Error('Некорректный '+k);list.forEach(x=>checkSchema(x,depth+1));}
+ for(const k of ['deprecated','readOnly','writeOnly'])if(k in s&&typeof s[k]!=='boolean')throw Error('Некорректный '+k);
+ for(const k of ['title','description','$comment'])if(k in s&&typeof s[k]!=='string')throw Error('Некорректный '+k);
+ if('examples' in s&&!Array.isArray(s.examples))throw Error('Некорректный examples');
  if('uniqueItems' in s&&typeof s.uniqueItems!=='boolean')throw Error('Некорректный uniqueItems');
  if('enum' in s&&(!Array.isArray(s.enum)||!s.enum.length))throw Error('Некорректный enum');
  for(const k of ['minimum','maximum','exclusiveMinimum','exclusiveMaximum','minProperties','maxProperties','minLength','maxLength','minItems','maxItems','minContains','maxContains'])if(k in s&&(typeof s[k]!=='number'||!Number.isFinite(s[k])||(!['minimum','maximum','exclusiveMinimum','exclusiveMaximum'].includes(k)&&(!Number.isInteger(s[k])||Number(s[k])<0))))throw Error('Некорректный '+k);
