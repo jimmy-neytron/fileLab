@@ -41,3 +41,6 @@ test('mobile URL workspace',async({page})=>{
  await page.getByRole('button',{name:'Разобрать URL'}).click();
  await expect(page.getByRole('textbox',{name:'Итоговый URL'})).toHaveValue(/example\.test/);
 });
+
+test('schema worker resolves local references and patterns',async({page})=>{await page.locator('#dev-operation').selectOption('validate');await page.locator('#dev-input').fill('"abc"');await page.locator('#dev-second').fill('{"$defs":{"name":{"pattern":"^a"}},"$ref":"#/$defs/name"}');await page.getByRole('button',{name:'Выполнить',exact:true}).click();await expect(page.locator('#dev-output')).toHaveValue(/"valid": true/);});
+test('schema worker timeout leaves UI responsive',async({page})=>{await page.locator('#dev-operation').selectOption('validate');await page.locator('#dev-input').fill(JSON.stringify('a'.repeat(80)+'!'));await page.locator('#dev-second').fill('{"pattern":"(a+)+$"}');await page.getByRole('button',{name:'Выполнить',exact:true}).click();await expect(page.getByRole('alert')).toContainText('Превышен лимит времени',{timeout:10000});await page.locator('#dev-operation').selectOption('pretty');await expect(page.locator('#dev-input')).toBeVisible();});
