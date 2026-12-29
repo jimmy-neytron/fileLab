@@ -1,0 +1,32 @@
+import { parse, stringify } from 'yaml';
+export const devOperations = [
+ ['pretty','Форматировать JSON'],['minify','Сжать JSON'],['yaml','JSON → YAML'],['json','YAML → JSON'],['encode','Текст → Base64'],['decode','Base64 → текст'],['jwt','Декодировать JWT'],['uuid','Создать UUID v4'],['hash','SHA-256'],['compare','Сравнить JSON']
+] as const;
+export type DevOperation = typeof devOperations[number][0];
+function decodeBase64(value:string):string {
+ const normalized=value.replace(/-/g,'+').replace(/_/g,'/');
+ return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(normalized),c=>c.charCodeAt(0)));
+}
+function canonical(value:unknown):unknown {
+ if(Array.isArray(value))return value.map(canonical);
+ if(value!==null&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,item])=>[key,canonical(item)]));
+ return value;
+}
+export async function runDevTool(operation:DevOperation,input:string,second=''):Promise<string>{
+ switch(operation){
+ case 'pretty':return JSON.stringify(JSON.parse(input),null,2);
+ case 'minify':return JSON.stringify(JSON.parse(input));
+ case 'yaml':return stringify(JSON.parse(input));
+ case 'json':return JSON.stringify(parse(input),null,2);
+ case 'encode':return btoa(Array.from(new TextEncoder().encode(input),byte=>String.fromCharCode(byte)).join(''));
+ case 'decode':return decodeBase64(input);
+ case 'jwt':{
+ const parts=input.trim().split('.');
+ if(parts.length!==3||!parts[0]||!parts[1])throw new Error('Ожидается JWT из трёх частей');
+ return JSON.stringify({header:JSON.parse(decodeBase64(parts[0])),payload:JSON.parse(decodeBase64(parts[1])),signatureVerified:false},null,2);
+ }
+ case 'uuid':return crypto.randomUUID();
+ case 'hash':return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input))),byte=>byte.toString(16).padStart(2,'0')).join('');
+ case 'compare':return JSON.stringify(canonical(JSON.parse(input)))===JSON.stringify(canonical(JSON.parse(second)))?'JSON совпадают':'JSON различаются';
+ }
+}
