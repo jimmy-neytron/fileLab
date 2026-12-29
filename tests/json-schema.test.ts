@@ -11,3 +11,5 @@ test('rejects external references even on unused branches',()=>assert.throws(()=
 test('rejects invalid schema',()=>assert.throws(()=>validateJson('1','{"minItems":-1}')));
 test('checks numeric bounds',()=>assert.equal(validateJson('2','{"minimum":3}').length,1));
 test('accepts nullable union',()=>assert.deepEqual(validateJson('null','{"type":["string","null"]}'),[]));
+
+test('prefixItems validates tuple and items validates remainder',()=>{const schema='{"prefixItems":[{"type":"string"},{"type":"number"}],"items":false}';assert.deepEqual(validateJson('["a",1]',schema),[]);assert.equal(validateJson('["a",1,2]',schema)[0].path,'/2');assert.equal(validateJson('[1]',schema)[0].path,'/0');});
