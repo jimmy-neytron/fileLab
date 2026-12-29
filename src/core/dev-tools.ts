@@ -1,6 +1,6 @@
 import { parse, stringify } from 'yaml';
 export const devOperations = [
- ['pretty','Форматировать JSON'],['minify','Сжать JSON'],['yaml','JSON → YAML'],['json','YAML → JSON'],['encode','Текст → Base64'],['decode','Base64 → текст'],['jwt','Декодировать JWT'],['uuid','Создать UUID v4'],['hash','SHA-256'],['compare','Сравнить JSON']
+ ['convert','Конвертер JSON / YAML / XML / CSV'],['pretty','Форматировать JSON'],['minify','Сжать JSON'],['yaml','JSON → YAML'],['json','YAML → JSON'],['encode','Текст → Base64'],['decode','Base64 → текст'],['jwt','Декодировать JWT'],['uuid','Создать UUID v4'],['hash','SHA-256'],['compare','Сравнить JSON']
 ] as const;
 export type DevOperation = typeof devOperations[number][0];
 function decodeBase64(value:string):string {
@@ -14,6 +14,7 @@ function canonical(value:unknown):unknown {
 }
 export async function runDevTool(operation:DevOperation,input:string,second=''):Promise<string>{
  switch(operation){
+ case 'convert':throw new Error('Выберите исходный и выходной форматы');
  case 'pretty':return JSON.stringify(JSON.parse(input),null,2);
  case 'minify':return JSON.stringify(JSON.parse(input));
  case 'yaml':return stringify(JSON.parse(input));
