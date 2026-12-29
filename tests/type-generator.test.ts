@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateTypes} from '../src/core/type-generator.ts';
+test('generates interface with primitive fields',()=>assert.equal(generateTypes('{"id":1,"active":true,"name":"Ada"}','User'),'export interface User {\n  "id": number;\n  "active": boolean;\n  "name": string;\n}\n'));
+test('generates optional and nullable properties',()=>{const result=generateTypes('[{"id":1,"name":null},{"id":2,"name":"Ada","active":true}]');assert.match(result,/"name": null \| string;/);assert.match(result,/"active"\?: boolean;/);});
+test('merges nested objects',()=>assert.match(generateTypes('[{"user":{"a":1}},{"user":{"b":true}}]'),/"a"\?: number;[\s\S]*"b"\?: boolean;/));
+test('handles empty arrays',()=>assert.equal(generateTypes('[]'),'export type Root = Array<unknown>;\n'));
+test('merges heterogeneous arrays',()=>assert.equal(generateTypes('[1,"x",null,2]'),'export type Root = Array<number | string | null>;\n'));
+test('infers populated arrays alongside empty arrays',()=>assert.match(generateTypes('[{"items":[]},{"items":[1]}]'),/Array<number>/));
+test('quotes unusual keys',()=>assert.match(generateTypes('{"a-b":1,"__proto__":true}'),/"a-b": number;[\s\S]*"__proto__": boolean;/));
+test('supports type alias',()=>assert.match(generateTypes('{"a":1}','Data','type'),/^export type Data = /));
+test('rejects invalid names and JSON',()=>{assert.throws(()=>generateTypes('{}','bad name'));assert.throws(()=>generateTypes('{'));});
