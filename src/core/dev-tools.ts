@@ -1,4 +1,4 @@
-import { generateSchema, validateJson } from './json-schema.ts';
+import { generateSchema, validateJson, parseBoundedJson } from './json-schema.ts';
 import { generateTypes } from './type-generator.ts';
 import { parse, stringify } from 'yaml';
 export const devOperations = [
@@ -15,6 +15,12 @@ function canonical(value:unknown):unknown {
  return value;
 }
 export async function runDevTool(operation:DevOperation,input:string,second=''):Promise<string>{
+ if(input.length>500000||second.length>500000)throw Error('Превышен лимит размера данных');
+ const result=await execute(operation,input,second);
+ if(result.length>5000000)throw Error('Превышен лимит размера результата');
+ return result;
+}
+async function execute(operation:DevOperation,input:string,second:string):Promise<string>{
  switch(operation){
  case 'convert':throw new Error('Выберите исходный и выходной форматы');
  case 'types':return generateTypes(input);
@@ -25,19 +31,19 @@ export async function runDevTool(operation:DevOperation,input:string,second=''):
  case 'cron':throw new Error('Настройте расписание в CRON Builder');
  case 'openapi':throw new Error('Откройте спецификацию в OpenAPI Viewer');
  case 'url':case 'timestamp':throw new Error('Используйте настройки инструмента');
- case 'pretty':return JSON.stringify(JSON.parse(input),null,2);
- case 'minify':return JSON.stringify(JSON.parse(input));
- case 'yaml':return stringify(JSON.parse(input));
+ case 'pretty':return JSON.stringify(parseBoundedJson(input),null,2);
+ case 'minify':return JSON.stringify(parseBoundedJson(input));
+ case 'yaml':return stringify(parseBoundedJson(input));
  case 'json':return JSON.stringify(parse(input,{maxAliasCount:50}),null,2);
  case 'encode':return btoa(Array.from(new TextEncoder().encode(input),byte=>String.fromCharCode(byte)).join(''));
  case 'decode':return decodeBase64(input);
  case 'jwt':{
  const parts=input.trim().split('.');
  if(parts.length!==3||!parts[0]||!parts[1])throw new Error('Ожидается JWT из трёх частей');
- return JSON.stringify({header:JSON.parse(decodeBase64(parts[0])),payload:JSON.parse(decodeBase64(parts[1])),signatureVerified:false},null,2);
+ return JSON.stringify({header:parseBoundedJson(decodeBase64(parts[0])),payload:parseBoundedJson(decodeBase64(parts[1])),signatureVerified:false},null,2);
  }
  case 'uuid':return crypto.randomUUID();
  case 'hash':return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input))),byte=>byte.toString(16).padStart(2,'0')).join('');
- case 'compare':return JSON.stringify(canonical(JSON.parse(input)))===JSON.stringify(canonical(JSON.parse(second)))?'JSON совпадают':'JSON различаются';
+ case 'compare':return JSON.stringify(canonical(parseBoundedJson(input)))===JSON.stringify(canonical(parseBoundedJson(second)))?'JSON совпадают':'JSON различаются';
  }
 }
