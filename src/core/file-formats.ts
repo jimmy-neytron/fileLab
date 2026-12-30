@@ -22,7 +22,7 @@ export function identifyFile(file:Pick<File,'name'|'type'>):ToolId {
 }
 export function acceptsFile(tool:ToolId,file:Pick<File,'name'|'type'>):boolean {
   const detected=identifyFile(file);
-  return tool==='archives'||detected===tool||(tool==='audio'&&detected==='video')||(tool==='video'&&fileExtension(file.name)==='gif');
+  return tool==='archives'||detected===tool||(tool==='pdf'&&['jpg','jpeg','png','webp'].includes(fileExtension(file.name)))||(tool==='audio'&&detected==='video')||(tool==='video'&&fileExtension(file.name)==='gif');
 }
 export const imageMime=(name:string):string=>({jpg:'image/jpeg',jpeg:'image/jpeg',jpe:'image/jpeg',jfif:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',dib:'image/bmp',gif:'image/gif',ico:'image/x-icon',svg:'image/svg+xml'} as Record<string,string>)[fileExtension(name)]||'';
 export function imageSource(blob:Blob,name:string):Blob {
