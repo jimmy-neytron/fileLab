@@ -18,3 +18,12 @@ test('invalid numeric settings reset safely, primitive snapshot clones proxies',
  const o=normalizeOptions('images',{quality:NaN,maxSide:-1,targetKB:Infinity,background:'invalid'});assert.equal(o.quality,82);assert.equal(o.maxSide,0);assert.equal(o.targetKB,0);assert.equal(o.background,'#ffffff');
  const proxy=new Proxy({...defaults('images'),unwanted:new Proxy({},{})},{});const copy=structuredClone(snapshotOptions(proxy));assert.deepEqual(copy,defaults('images'));
 });
+
+test('DocLab modes survive normalization and worker snapshot',()=>{
+ for(const pdfMode of ['images-to-pdf','pdf-to-images','extract-text','ocr','compare','redact','optimize','scan']){
+ const options=normalizeOptions('pdf',{pdfMode,pdfDpi:300,pdfImageFormat:'jpeg',pdfOcrLanguage:'rus',pdfRedaction:'10,20,30,40',pdfScanMode:'binary',pdfMarkColor:'#123456'});
+ assert.equal(options.pdfMode,pdfMode);assert.deepEqual(snapshotOptions(options),options);assert.equal(options.pdfMarkColor,'#123456');
+ }
+ assert.equal(normalizeOptions('pdf',{pdfDpi:999}).pdfDpi,300);
+ assert.equal(normalizeOptions('pdf',{pdfDpi:NaN}).pdfDpi,144);
+});
