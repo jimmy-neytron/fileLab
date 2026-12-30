@@ -6,6 +6,17 @@ import type {Options,Result} from './types.ts';
 const MiB=1024*1024;
 export const PDF_LIMITS={fileBytes:60*MiB,inputBytes:150*MiB,outputBytes:150*MiB,pages:2000,splitPages:300,selectionChars:10000};
 
+/** Convert a point in visible (CropBox-relative) coordinates into PDF page coordinates. */
+export function pdfVisiblePoint(crop:{x:number;y:number;width:number;height:number},rotation:number,x:number,y:number):{x:number;y:number}{
+ const turn=((rotation%360)+360)%360;
+ if(![0,90,180,270].includes(turn))throw new Error('Недопустимый угол страницы PDF.');
+ const {x:bx,y:by,width,height}=crop;
+ if(turn===90)return {x:bx+width-y,y:by+x};
+ if(turn===180)return {x:bx+width-x,y:by+height-y};
+ if(turn===270)return {x:bx+y,y:by+height-x};
+ return {x:bx+x,y:by+y};
+}
+
 export function selectPdfPages(selection:string,count:number):number[]{
  if(!selection.trim()||selection.length>PDF_LIMITS.selectionChars)throw new Error('Укажите допустимый список страниц.');
  const indexes:number[]=[];const seen=new Set<number>();
@@ -101,7 +112,7 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
  let offset=0;
  for(const run of runs){
   const sx=vx+offset*cos,sy=vy+offset*sin;
-  const [x,y]=turn===90?[bx+rawWidth-sy,by+sx]:turn===180?[bx+rawWidth-sx,by+rawHeight-sy]:turn===270?[bx+sy,by+rawHeight-sx]:[bx+sx,by+sy];
+  const {x,y}=pdfVisiblePoint({x:bx,y:by,width:rawWidth,height:rawHeight},turn,sx,sy);
   page.drawText(run.text,{x,y,size,font:run.font,rotate:degrees(angle+turn),opacity,color:rgb(...[1,3,5].map(index=>parseInt(color.slice(index,index+2),16)/255) as [number,number,number])});
   offset+=run.font.widthOfTextAtSize(run.text,size);
  }
