@@ -28,11 +28,16 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
  const marking=options.pdfMode==='number'||options.pdfMode==='watermark';
  const unicode=options.pdfMode==='watermark'&&/[^\x20-\x7e]/.test(options.pdfMarkText??'');
  let font=marking?await result.embedFont(StandardFonts.Helvetica):null;
+ let unicodeFonts: {latin:NonNullable<typeof font>;cyrillic:NonNullable<typeof font>}|null=null;
  if(unicode){
   const {default:fontkit}=await import('@pdf-lib/fontkit');
   result.registerFontkit(fontkit);
-  const {loadPdfUnicodeFont}=await import('./pdf-font.ts');
-  font=await result.embedFont(await loadPdfUnicodeFont(),{subset:true});
+  const {loadPdfUnicodeFonts}=await import('./pdf-font.ts');
+  const bytes=await loadPdfUnicodeFonts();
+  unicodeFonts={
+   latin:await result.embedFont(bytes.latin,{subset:true}),
+   cyrillic:await result.embedFont(bytes.cyrillic,{subset:true})
+  };
  }
  const entries:Record<string,Uint8Array>=Object.create(null);const names=new Set<string>();
  let pages=0,sourcePages=0,outputBytes=0;
@@ -67,7 +72,17 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
   }else{const copied=await result.copyPages(doc,indexes);for(const [position,page] of copied.entries()){if(rotated?.has(indexes[position]))page.setRotation(degrees(((page.getRotation().angle+rotation)%360+360)%360));if(font&&marked?.has(indexes[position])){
  const number=options.pdfMode==='number';
  const text=number?String((options.pdfNumberStart??1)+pages-indexes.length+position):(options.pdfMarkText??'CONFIDENTIAL').trim();
- if(!text||text.length>200||/[^\x20-\x7e\u0400-\u04ff]/u.test(text)||Array.from(text).some(char=>!font.getCharacterSet().includes(char.codePointAt(0)!)))throw new Error('Водяной знак: неподдерживаемые символы или длина (до 200).');
+ if(!text||text.length>200||/[^\x20-\x7e\u0400-\u04ff]/u.test(text))throw new Error('Водяной знак: неподдерживаемые символы или длина (до 200).');
+ const runs:{text:string;font:NonNullable<typeof font>}[]=[];
+ for(const char of text){
+  const cp=char.codePointAt(0)!;
+  const selected=unicodeFonts
+   ? (unicodeFonts.latin.getCharacterSet().includes(cp)?unicodeFonts.latin:unicodeFonts.cyrillic.getCharacterSet().includes(cp)?unicodeFonts.cyrillic:null)
+   : font.getCharacterSet().includes(cp)?font:null;
+  if(!selected)throw new Error('Водяной знак: шрифт не содержит символ '+char);
+  const last=runs[runs.length-1];
+  if(last?.font===selected)last.text+=char;else runs.push({text:char,font:selected});
+ }
  const size=options.pdfMarkSize??24,opacity=number?1:options.pdfMarkOpacity??0.3,angle=number?0:options.pdfMarkAngle??45;
  const color=options.pdfMarkColor??'#808080';
  if(!Number.isFinite(size)||size<8||size>100||!Number.isFinite(opacity)||opacity<0.05||opacity>1||!Number.isFinite(angle)||Math.abs(angle)>90||!/^#[\da-f]{6}$/i.test(color))throw new Error('Некорректные настройки надписи PDF.');
@@ -75,15 +90,21 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
  const turn=((page.getRotation().angle%360)+360)%360;
  const width=turn===90||turn===270?rawHeight:rawWidth;
  const height=turn===90||turn===270?rawWidth:rawHeight;
- const widthText=font.widthOfTextAtSize(text,size),heightText=font.heightAtSize(size);
+ const widthText=runs.reduce((sum,run)=>sum+run.font.widthOfTextAtSize(run.text,size),0);
+ const heightText=Math.max(...runs.map(run=>run.font.heightAtSize(size)));
  const radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians);
  const extentX=Math.abs(widthText*cos)+Math.abs(heightText*sin),extentY=Math.abs(widthText*sin)+Math.abs(heightText*cos);
  if(extentX+16>width||extentY+16>height)throw new Error('Надпись не помещается на странице PDF.');
  const cx=number&&options.pdfMarkPosition==='bottom-right'?bx+width-8-widthText/2:bx+width/2;
  const cy=number?(options.pdfMarkPosition==='top-center'?by+height-8-heightText/2:by+8+heightText/2):by+height/2;
  const vx=cx-bx-(widthText*cos-heightText*sin)/2,vy=cy-by-(widthText*sin+heightText*cos)/2;
- const [x,y]=turn===90?[bx+rawWidth-vy,by+vx]:turn===180?[bx+rawWidth-vx,by+rawHeight-vy]:turn===270?[bx+vy,by+rawHeight-vx]:[bx+vx,by+vy];
- page.drawText(text,{x,y,size,font,rotate:degrees(angle+turn),opacity,color:rgb(...[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255) as [number,number,number])});
+ let offset=0;
+ for(const run of runs){
+  const sx=vx+offset*cos,sy=vy+offset*sin;
+  const [x,y]=turn===90?[bx+rawWidth-sy,by+sx]:turn===180?[bx+rawWidth-sx,by+rawHeight-sy]:turn===270?[bx+sy,by+rawHeight-sx]:[bx+sx,by+sy];
+  page.drawText(run.text,{x,y,size,font:run.font,rotate:degrees(angle+turn),opacity,color:rgb(...[1,3,5].map(index=>parseInt(color.slice(index,index+2),16)/255) as [number,number,number])});
+  offset+=run.font.widthOfTextAtSize(run.text,size);
+ }
  }result.addPage(page);}report(20+Math.round(65*(i+1)/files.length),'Копирование страниц');}
  }
  const bytes=split?zipSync(entries,{level:0}):await result.save({useObjectStreams:true});
