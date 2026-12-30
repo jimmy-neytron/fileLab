@@ -12,6 +12,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-adf-accanthis
       - run: npm test
+      - name: Resource baseline (isolated Node processes)
+        run: node scripts/resource-audit.mjs
       - run: npm run typecheck
       - run: npm run build
       - uses: denoland/setup-deno@v2
