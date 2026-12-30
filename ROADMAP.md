@@ -281,6 +281,8 @@
 
 - P1: Verify №210 SUCCESS 183 unit/48 E2E/1 skip; №211–212 выполняются. Audit №6 FAIL 4 packages (2 moderate, 2 high), Ajv/minimatch/vue-tsc chain отсутствует в новом отчёте; остаётся SVGO/css-select/css-what/domutils. 2c6107e — SVGO 3.0.3 по рекомендации повторного npm audit, downgrade требует проверки SVG regression/build. 13ec280 — E2E реальных production worker, controlled Ajv/WOFF2, elapsed и performance.memory если доступно; не измеряет WASM/peak RSS, null допустим, результат ожидается. Цель 183 unit/50 E2E/1 skip. Netlify и P2/P3 открыты, 3.12 открыт.
 
+- P1: Verify №213–215 FAIL at typecheck TS2307 svgo/browser after downgrade 3.0.3; №215 183 unit pass, Node baseline Ajv 307ms/104792 KiB peak RSS, font 3342ms/166908 KiB; browser E2E not reached. Audit №9 FAIL 4 packages (1 moderate, 3 high), same selector chain, recommends 3.3.5 but downgrade breaks browser export. f0a04ec — restore SVGO 4.1.0 and scoped npm overrides css-select >6.0.0 <8, css-what >8.0.0 <10, domutils >4.0.2 <6 based on reported affected ranges; experimental, registry availability/API compatibility/audit must be confirmed. No suppression of security gate. Browser memory tests pending; 3.12 open.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
