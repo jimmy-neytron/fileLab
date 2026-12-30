@@ -178,3 +178,14 @@ test('PDF rotate and delete selected pages',async({page})=>{
  await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
  const deleted=await PDFDocument.load((await download(page)).bytes);expect(deleted.getPages().map(p=>p.getWidth())).toEqual([100,300]);
 });
+
+test('PDF numbering and watermark download',async({page})=>{
+ const doc=await PDFDocument.create();doc.addPage();doc.addPage();const bytes=Buffer.from(await doc.save());
+ await page.goto('/#pdf');await page.getByRole('button',{name:'Нумерация',exact:true}).click();
+ await page.getByLabel('Начальный номер').fill('7');await page.getByLabel('Номера страниц',{exact:true}).fill('2');
+ await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
+ let output=await PDFDocument.load((await download(page)).bytes);expect(output.getPageCount()).toBe(2);expect(output.getPage(1).node.Contents()).toBeTruthy();
+ await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await page.getByRole('button',{name:'Водяной знак',exact:true}).click();
+ await page.getByLabel('Текст водяного знака').fill('TEST');await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
+ output=await PDFDocument.load((await download(page)).bytes);expect(output.getPage(1).node.Contents()).toBeTruthy();
+});
