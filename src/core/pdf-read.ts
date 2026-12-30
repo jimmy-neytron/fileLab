@@ -18,7 +18,7 @@ export async function readPdf(files:File[],o:Options,report:(p:number,m:string)=
   try{
    const doc=await task.promise;
    const indexes=selectPdfPages(o.pdfPages?.trim()||'1-'+doc.numPages,doc.numPages);
-   if(pages+indexes.length>(raster?300:2000))throw new Error('Превышен лимит страниц.');
+   if(pages+indexes.length>(raster?(o.pdfRasterLimit??300):2000))throw new Error('Превышен лимит страниц.');
    for(const [position,index] of indexes.entries()){
     const page=await doc.getPage(index+1);
     try{
