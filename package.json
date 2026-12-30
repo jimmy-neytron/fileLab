@@ -30,7 +30,8 @@
     "yaml": "^2.7.0",
     "woff2-encoder": "2.0.0",
     "@ffmpeg/core": "0.12.10",
-    "ajv": "8.21.0"
+    "ajv": "8.21.0",
+    "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.3",
