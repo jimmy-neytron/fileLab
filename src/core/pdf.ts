@@ -26,7 +26,14 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
  if(options.pdfMode==='rotate'&&![90,180,270].includes(rotation))throw new Error('Недопустимый угол поворота.');
  const split=options.pdfMode==='split';const result=await PDFDocument.create();
  const marking=options.pdfMode==='number'||options.pdfMode==='watermark';
- const font=marking?await result.embedFont(StandardFonts.Helvetica):null;
+ const unicode=options.pdfMode==='watermark'&&/[^\x20-\x7e]/.test(options.pdfMarkText??'');
+ let font=marking?await result.embedFont(StandardFonts.Helvetica):null;
+ if(unicode){
+  const {default:fontkit}=await import('@pdf-lib/fontkit');
+  result.registerFontkit(fontkit);
+  const {loadPdfUnicodeFont}=await import('./pdf-font.ts');
+  font=await result.embedFont(await loadPdfUnicodeFont(),{subset:true});
+ }
  const entries:Record<string,Uint8Array>=Object.create(null);const names=new Set<string>();
  let pages=0,sourcePages=0,outputBytes=0;
  for(const [i,file] of files.entries()){
@@ -60,7 +67,7 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
   }else{const copied=await result.copyPages(doc,indexes);for(const [position,page] of copied.entries()){if(rotated?.has(indexes[position]))page.setRotation(degrees(((page.getRotation().angle+rotation)%360+360)%360));if(font&&marked?.has(indexes[position])){
  const number=options.pdfMode==='number';
  const text=number?String((options.pdfNumberStart??1)+pages-indexes.length+position):(options.pdfMarkText??'CONFIDENTIAL').trim();
- if(!text||text.length>200||/[^\x20-\x7e]/.test(text))throw new Error('Водяной знак: используйте печатные латинские символы (до 200).');
+ if(!text||text.length>200||/[^\x20-\x7e\u0400-\u04ff]/u.test(text)||Array.from(text).some(char=>!font.getCharacterSet().includes(char.codePointAt(0)!)))throw new Error('Водяной знак: неподдерживаемые символы или длина (до 200).');
  const size=options.pdfMarkSize??24,opacity=number?1:options.pdfMarkOpacity??0.3,angle=number?0:options.pdfMarkAngle??45;
  const color=options.pdfMarkColor??'#808080';
  if(!Number.isFinite(size)||size<8||size>100||!Number.isFinite(opacity)||opacity<0.05||opacity>1||!Number.isFinite(angle)||Math.abs(angle)>90||!/^#[\da-f]{6}$/i.test(color))throw new Error('Некорректные настройки надписи PDF.');
