@@ -279,6 +279,8 @@
 
 - P1: Verify №202–209 SUCCESS, №209 (52747087579) 183 unit + 48 E2E + 1 skip; №210 выполняется. Node resource baseline №209: Ajv 150001 chars/10 iterations, 196 ms, heap 4820576→16890056 B, peak RSS 102396 KiB; font 759720→258776→759644 B, 2421 ms, heap 4820576→10299048 B, external 87384364 B, peak RSS 164844 KiB. Не browser heap. Dependency audit №4 (52747106540) FAIL: 8 packages (5 moderate, 3 high), GHSA-2g4f-4pwh-qvx6 Ajv, css-what/domutils/css-select/SVGO, minimatch/language-core/vue-tsc. 75e40ef — адресные версии из npm audit: Ajv 8.21.0, SVGO 4.1.0, vue-tsc 3.4.5 (major, требуется typecheck). Без audit fix --force. Повторный audit/build/E2E ожидается; отсутствие уязвимостей не подтверждено. Browser memory, Netlify, P2/P3 открыты; 3.12 открыт.
 
+- P1: Verify №210 SUCCESS 183 unit/48 E2E/1 skip; №211–212 выполняются. Audit №6 FAIL 4 packages (2 moderate, 2 high), Ajv/minimatch/vue-tsc chain отсутствует в новом отчёте; остаётся SVGO/css-select/css-what/domutils. 2c6107e — SVGO 3.0.3 по рекомендации повторного npm audit, downgrade требует проверки SVG regression/build. 13ec280 — E2E реальных production worker, controlled Ajv/WOFF2, elapsed и performance.memory если доступно; не измеряет WASM/peak RSS, null допустим, результат ожидается. Цель 183 unit/50 E2E/1 skip. Netlify и P2/P3 открыты, 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
