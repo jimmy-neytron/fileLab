@@ -64,14 +64,19 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
  const size=options.pdfMarkSize??24,opacity=number?1:options.pdfMarkOpacity??0.3,angle=number?0:options.pdfMarkAngle??45;
  const color=options.pdfMarkColor??'#808080';
  if(!Number.isFinite(size)||size<8||size>100||!Number.isFinite(opacity)||opacity<0.05||opacity>1||!Number.isFinite(angle)||Math.abs(angle)>90||!/^#[\da-f]{6}$/i.test(color))throw new Error('Некорректные настройки надписи PDF.');
- const {x:bx,y:by,width,height}=page.getCropBox();
+ const {x:bx,y:by,width:rawWidth,height:rawHeight}=page.getCropBox();
+ const turn=((page.getRotation().angle%360)+360)%360;
+ const width=turn===90||turn===270?rawHeight:rawWidth;
+ const height=turn===90||turn===270?rawWidth:rawHeight;
  const widthText=font.widthOfTextAtSize(text,size),heightText=font.heightAtSize(size);
  const radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians);
  const extentX=Math.abs(widthText*cos)+Math.abs(heightText*sin),extentY=Math.abs(widthText*sin)+Math.abs(heightText*cos);
  if(extentX+16>width||extentY+16>height)throw new Error('Надпись не помещается на странице PDF.');
  const cx=number&&options.pdfMarkPosition==='bottom-right'?bx+width-8-widthText/2:bx+width/2;
  const cy=number?(options.pdfMarkPosition==='top-center'?by+height-8-heightText/2:by+8+heightText/2):by+height/2;
- page.drawText(text,{x:cx-(widthText*cos-heightText*sin)/2,y:cy-(widthText*sin+heightText*cos)/2,size,font,rotate:degrees(angle),opacity,color:rgb(...[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255) as [number,number,number])});
+ const vx=cx-bx-(widthText*cos-heightText*sin)/2,vy=cy-by-(widthText*sin+heightText*cos)/2;
+ const [x,y]=turn===90?[bx+rawWidth-vy,by+vx]:turn===180?[bx+rawWidth-vx,by+rawHeight-vy]:turn===270?[bx+vy,by+rawHeight-vx]:[bx+vx,by+vy];
+ page.drawText(text,{x,y,size,font,rotate:degrees(angle+turn),opacity,color:rgb(...[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255) as [number,number,number])});
  }result.addPage(page);}report(20+Math.round(65*(i+1)/files.length),'Копирование страниц');}
  }
  const bytes=split?zipSync(entries,{level:0}):await result.save({useObjectStreams:true});
