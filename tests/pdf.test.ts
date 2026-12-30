@@ -74,9 +74,9 @@ test('PDF visible-to-page geometry handles CropBox offsets and four rotations',(
  const box={x:12,y:25,width:300,height:180};
  const points=[
   {turn:0,center:[162,115],top:[162,195]},
-  {turn:90,center:[162,175],top:[22,175]},
+  {turn:90,center:[162,115],top:[22,115]},
   {turn:180,center:[162,115],top:[162,35]},
-  {turn:270,center:[162,175],top:[302,175]}
+  {turn:270,center:[162,115],top:[302,115]}
  ] as const;
  for(const entry of points){
   const viewportWidth=entry.turn===90||entry.turn===270?box.height:box.width;
