@@ -189,3 +189,36 @@ test('PDF numbering and watermark download',async({page})=>{
  await page.getByLabel('Текст водяного знака').fill('Документ PDF 2026');await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
  output=await PDFDocument.load((await download(page)).bytes);expect(output.getPage(1).node.Contents()).toBeTruthy();
 });
+
+test('DocLab image PDF roundtrip and text extraction',async({page})=>{
+ await page.goto('/pdf');const image=await png(page);
+ await page.getByRole('button',{name:'Изображения в PDF',exact:true}).click();
+ await input(page).setInputFiles([file('a.png','image/png',image),file('b.png','image/png',image)]);
+ await start(page).click();await done(page);
+ const result=await download(page);expect((await PDFDocument.load(result.bytes)).getPageCount()).toBe(2);
+ await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();
+ await page.getByRole('button',{name:'PDF в изображения',exact:true}).click();
+ await input(page).setInputFiles(file('roundtrip.pdf','application/pdf',result.bytes));
+ await start(page).click();await done(page);
+ const archive=await download(page);expect(Object.keys(unzipSync(archive.bytes))).toHaveLength(2);
+ await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();
+ const doc=await PDFDocument.create();doc.addPage([300,400]).drawText('FileLab sample');
+ await page.getByRole('button',{name:'Извлечь текст',exact:true}).click();
+ await input(page).setInputFiles(file('text.pdf','application/pdf',Buffer.from(await doc.save())));
+ await start(page).click();await done(page);
+ expect((await download(page)).bytes.toString()).toContain('FileLab sample');
+});
+test('DocLab raster redaction removes original page content',async({page})=>{
+ const doc=await PDFDocument.create();doc.addPage([300,400]).drawText('SECRET_TOKEN',{x:20,y:200});
+ await page.goto('/pdf');await page.getByRole('button',{name:'Редакция областей',exact:true}).click();
+ await page.getByPlaceholder('10,20,30,10').fill('0,0,100,100');
+ await input(page).setInputFiles(file('secret.pdf','application/pdf',Buffer.from(await doc.save())));
+ await start(page).click();await done(page);
+ const result=await download(page);expect(result.name).toBe('redacted-raster.pdf');
+ expect(result.bytes.includes(Buffer.from('SECRET_TOKEN'))).toBe(false);
+ await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();
+ await page.getByRole('button',{name:'Извлечь текст',exact:true}).click();
+ await input(page).setInputFiles(file('redacted.pdf','application/pdf',result.bytes));
+ await start(page).click();await done(page);
+ expect((await download(page)).bytes.toString()).not.toContain('SECRET_TOKEN');
+});
