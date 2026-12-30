@@ -1,6 +1,6 @@
-import {fontKind,encodeWoff,decodeWoff,validateWoff2,validateSfnt} from './woff';
-import {outputName} from './utils';
-import type {Result} from './types';
+import {fontKind,encodeWoff,decodeWoff,validateWoff2,validateSfnt} from './woff.ts';
+import {outputName} from './utils.ts';
+import type {Result} from './types.ts';
 export async function convertFont(file:File,target:string,progress:(p:number,m:string)=>void):Promise<Result>{
  if(file.size>64*1024*1024)throw new Error('Превышен допустимый размер шрифта.');
  let bytes=new Uint8Array(await file.arrayBuffer());const source=fontKind(bytes);
