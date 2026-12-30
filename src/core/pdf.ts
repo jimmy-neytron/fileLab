@@ -1,4 +1,4 @@
-import {PDFDocument} from 'pdf-lib';
+import {PDFDocument,degrees} from 'pdf-lib';
 import {zipSync} from 'fflate';
 import {stem,uniqueName} from './utils.ts';
 import type {Options,Result} from './types.ts';
@@ -19,9 +19,11 @@ export function selectPdfPages(selection:string,count:number):number[]{
  return indexes;
 }
 
-export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'start'|'end'> & {pdfPages?:string},report:(progress:number,message:string)=>void=()=>{}):Promise<Result>{
+export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'start'|'end'> & {pdfPages?:string;pdfRotation?:number},report:(progress:number,message:string)=>void=()=>{}):Promise<Result>{
  const inputBytes=files.reduce((sum,file)=>sum+file.size,0);
  if(!files.length||files.some(file=>!file.size||file.size>PDF_LIMITS.fileBytes)||inputBytes>PDF_LIMITS.inputBytes)throw new Error('Недопустимый размер PDF.');
+ const rotation=options.pdfRotation??90;
+ if(options.pdfMode==='rotate'&&![90,180,270].includes(rotation))throw new Error('Недопустимый угол поворота.');
  const split=options.pdfMode==='split';const result=await PDFDocument.create();
  const entries:Record<string,Uint8Array>=Object.create(null);const names=new Set<string>();
  let pages=0,sourcePages=0,outputBytes=0;
@@ -36,6 +38,12 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
    if(start>end||end>count)throw new Error('Диапазон страниц выходит за границы PDF.');
    indexes=indexes.slice(start-1,end);
   }else if(options.pdfMode==='select')indexes=selectPdfPages(options.pdfPages??'',count);
+  if(options.pdfMode==='delete'){
+   const removed=new Set(selectPdfPages(options.pdfPages??'',count));
+   indexes=indexes.filter(index=>!removed.has(index));
+   if(!indexes.length)throw new Error('Нельзя удалить все страницы PDF.');
+  }
+  const rotated=options.pdfMode==='rotate'?new Set(selectPdfPages(options.pdfPages?.trim()||'1-'+count,count)):null;
   pages+=indexes.length;
   if(pages>(split?PDF_LIMITS.splitPages:PDF_LIMITS.pages))throw new Error('Превышен лимит страниц PDF.');
   if(split){
@@ -46,7 +54,7 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
     entries[uniqueName(stem(file.name)+'-page-'+(index+1)+'.pdf',names)]=bytes;
     report(20+Math.round(65*(i+(index+1)/count)/files.length),'Разделение страниц');
    }
-  }else{for(const page of await result.copyPages(doc,indexes))result.addPage(page);report(20+Math.round(65*(i+1)/files.length),'Копирование страниц');}
+  }else{const copied=await result.copyPages(doc,indexes);for(const [position,page] of copied.entries()){if(rotated?.has(indexes[position]))page.setRotation(degrees(((page.getRotation().angle+rotation)%360+360)%360));result.addPage(page);}report(20+Math.round(65*(i+1)/files.length),'Копирование страниц');}
  }
  const bytes=split?zipSync(entries,{level:0}):await result.save({useObjectStreams:true});
  if(bytes.length>PDF_LIMITS.outputBytes)throw new Error('Превышен лимит размера результата PDF.');
