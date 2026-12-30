@@ -87,6 +87,7 @@ export function usePwa(enabled: boolean) {
         existing = !!registration;
         if (!registration) registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
         if (disposed) return;
+        if (!registration) { status.value = 'unavailable'; return; }
         registration.addEventListener('updatefound', watchInstallation);
       }
       inspectWorker();
