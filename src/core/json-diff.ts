@@ -1,7 +1,9 @@
+import {parseBoundedJson} from './json-schema.ts';
 export type JsonValue = null | boolean | number | string | JsonValue[] | {[key:string]:JsonValue};
 export type JsonChange = {kind:'added';path:string;after:JsonValue}|{kind:'removed';path:string;before:JsonValue}|{kind:'changed';path:string;before:JsonValue;after:JsonValue};
 function parseInput(input:string,label:string):JsonValue {
- try{return JSON.parse(input) as JsonValue;}catch{throw new Error(label+': некорректный JSON');}
+ if(input.length>500000)throw Error(label+': превышен лимит размера JSON');
+ try{return parseBoundedJson(input) as JsonValue;}catch(e){throw new Error(label+': '+(e instanceof Error?e.message:String(e)));}
 }
 function pointer(path:string,key:string){return path+'/'+key.replace(/~/g,'~0').replace(/\//g,'~1');}
 function object(value:JsonValue):value is {[key:string]:JsonValue}{return value!==null&&typeof value==='object'&&!Array.isArray(value);}
@@ -9,6 +11,7 @@ export function compareJson(first:string,second:string):JsonChange[]{
  const changes:JsonChange[]=[];
  const pending:{before:JsonValue;after:JsonValue;path:string}[]=[{before:parseInput(first,'Первый JSON'),after:parseInput(second,'Второй JSON'),path:''}];
  while(pending.length){
+  if(changes.length>1000)throw Error('Превышен лимит различий JSON (1000)');
   const {before,after,path}=pending.pop()!;
   if(before===after)continue;
   if(Array.isArray(before)&&Array.isArray(after)){
@@ -27,5 +30,6 @@ export function compareJson(first:string,second:string):JsonChange[]{
    }
   }else changes.push({kind:'changed',path,before,after});
  }
+ if(changes.length>1000)throw Error('Превышен лимит различий JSON (1000)');
  return changes.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
 }
