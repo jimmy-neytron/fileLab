@@ -24,7 +24,7 @@
     "@ffmpeg/util": "0.12.2",
     "fflate": "^0.8.2",
     "pdf-lib": "^1.17.1",
-    "svgo": "4.1.0",
+    "svgo": "3.0.3",
     "yaml": "^2.7.0",
     "woff2-encoder": "2.0.0",
     "@ffmpeg/core": "0.12.10",
