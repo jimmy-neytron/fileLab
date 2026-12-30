@@ -275,6 +275,8 @@
 
 - P1.2/P1.3: 555933a — лимит 500000 символов для runDevTool, bounded JSON, выход 5000000 символов (проверяется после формирования, не heap limit); 54f8126 — bounded JSON Diff и отказ при >1000 различий; 142c919 — 3 unit-теста границ. Цель 183 unit + 48 E2E + 1 skip. CI новых изменений ожидается. Netlify URL не установлен; измерения ресурсов, advisory audit, YAML expanded output и остальные P1/P2/P3 открыты. 3.12 открыт.
 
+- P1 resource/dependency audit: №202–206 на момент проверки выполняются, №201 остаётся подтверждённым (180 unit, 48 E2E, 1 skip). 3c04b00 — отдельный Dependency security audit, npm audit JSON artifact, high/critical threshold, без автоматического обновления пакетов. 80200cc/e0fb7c3 — baseline Ajv (50000 элементов, 10 итераций) и TTF→WOFF2→TTF в отдельных Node процессах, 256 MiB V8 old-space, 60s timeout, elapsed/heap/external/arrayBuffers/peak RSS. Это измерение Node, не браузерного Worker; V8 old-space не ограничивает WASM/RSS. Результаты CI и advisories ожидаются; реальные Netlify CSP, browser memory, P2/P3 открыты. 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
