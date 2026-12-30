@@ -11,7 +11,7 @@ export function usePwa(enabled: boolean) {
   const online = ref(navigator.onLine);
   const displayMode = matchMedia('(display-mode: standalone)');
   const installed = ref(displayMode.matches);
-  const status = ref<OfflineStatus>(enabled && import.meta.env.PROD && 'serviceWorker' in navigator ? 'preparing' : 'unavailable');
+  const status = ref<OfflineStatus>(enabled && import.meta.env.PROD && !!navigator.serviceWorker ? 'preparing' : 'unavailable');
   const prompt = shallowRef<InstallPrompt>();
   const updateReady = ref(false);
   const canInstall = computed(() => !installed.value && !!prompt.value && status.value === 'ready');
