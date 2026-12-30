@@ -253,6 +253,8 @@
 
 - WOFF2: исходники itskyedo/woff2-encoder v2.0.0, build/woff2-wasm.js: craftInvokerFunction вызывает newFunc(Function,args1).apply(null,args2); wasm декодируется из встроенного base64, fetch не нужен. Это несовместимо с wasm-unsafe-eval без JS unsafe-eval. 4be7ebc/7c0291d/a836f16 — отдельный font.worker и удаление кодека из общего worker; fd32b4b/fe55ae3 — путь font-engine и CSP script-src self unsafe-eval, connect-src none, worker-src none, object-src none в Preview/Netlify. Глобальная CSP и Ajv не ослаблены. CI №176/177 на момент проверки выполнялись, логи недоступны (404). Исправление требует подтверждения E2E и реальных Netlify headers; 3.12 открыт.
 
+- CI №183 (52627627170, fd4d566) SUCCESS: 169/169 unit, 43 E2E passed, 1 cloud skip; TTF/OTF WOFF2 round trips, общий offline E2E, Ajv CSP/offline и production build подтверждены. Этап 1 восстановления CI завершён на этой ревизии. 4a289b8 — отдельный Font Worker CSP E2E: заголовки, CDP блокировка eval документа, успешная конвертация, отсутствие внешних HTTP(S) запросов в наблюдаемом контексте. 9629e22 — отдельный fresh offline WOFF2 round trip, проверка CSP кешированного worker и сигнатур WOFF2/TTF. Новая цель 169 unit + 45 E2E + 1 skip; новые тесты ожидают CI. Реальная CSP Netlify, расширенные Ajv тесты и аудит DevLab открыты; 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
