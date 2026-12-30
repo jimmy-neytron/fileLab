@@ -259,6 +259,8 @@
 
 - 30.12.2026: CI №193 (52744532256, 32864a6) SUCCESS: 178/178 unit, 45 E2E passed, 1 skip; новые негативные Ajv/Font tests, восстановление после ReDoS, Font CSP и offline round trip подтверждены. В логах fonts matrix обнаружен PWA TypeError addEventListener при недоступном navigator.serviceWorker; 6199d30 проверяет наличие самого контейнера, а не только свойства navigator. Новый фикс ожидает CI. Далее фактическая блокировка fetch внутри Worker, реальные Netlify CSP и аудит DevLab; ограничения памяти остаются открыты. 3.12 открыт.
 
+- 30.12.2026: CI №194/195 на момент проверки выполняются; последняя подтверждённая ревизия №193 (178 unit, 45 E2E, 1 skip). 6cf8578 — два негативных CSP E2E для schema-engine/font-engine: тестовый module Worker с CSP фактического production bundle, same-origin и cross-origin fetch, события securitypolicyviolation и отсутствие запросов. Probe не включён в production; проверяет применение политики браузером, не исполняет probe в оригинальном кодеке. Цель 178 unit + 47 E2E + 1 skip; ожидает CI. GitHub deployments API недоступен через текущий connector, URL branch deploy Netlify не подтверждён. Реальные Netlify headers, ресурсы и итоговый аудит открыты; 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
