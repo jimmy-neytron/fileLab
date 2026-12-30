@@ -257,6 +257,8 @@
 
 - Расширенный аудит Ajv/Font Worker: ee91515/cf4f20c — лимит входного файла 64 MiB до arrayBuffer, усиление WOFF2 header (flavor, count, reserved, lengths); d41c5b5 — 5 негативных Ajv unit (размер, глубина, nonfinite, некорректные схемы, inherited properties, refs/dialect); 2d22d27/b861de43 — 4 font security unit и явные TS imports; 5a199da — восстановление Ajv после ReDoS проверяется повторной валидацией. Цель 178 unit + 45 E2E + 1 skip, новые изменения не подтверждены CI. Остаточные риски: лимит заголовка WOFF2 не гарантирует ограничение WASM heap, Ajv timeout не является лимитом памяти, фактическая блокировка fetch внутри Worker и реальные Netlify CSP не подтверждены; 3.12 открыт.
 
+- 30.12.2026: CI №193 (52744532256, 32864a6) SUCCESS: 178/178 unit, 45 E2E passed, 1 skip; новые негативные Ajv/Font tests, восстановление после ReDoS, Font CSP и offline round trip подтверждены. В логах fonts matrix обнаружен PWA TypeError addEventListener при недоступном navigator.serviceWorker; 6199d30 проверяет наличие самого контейнера, а не только свойства navigator. Новый фикс ожидает CI. Далее фактическая блокировка fetch внутри Worker, реальные Netlify CSP и аудит DevLab; ограничения памяти остаются открыты. 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
