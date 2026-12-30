@@ -24,7 +24,7 @@
     "@ffmpeg/util": "0.12.2",
     "fflate": "^0.8.2",
     "pdf-lib": "^1.17.1",
-    "svgo": "3.0.3",
+    "svgo": "4.1.0",
     "yaml": "^2.7.0",
     "woff2-encoder": "2.0.0",
     "@ffmpeg/core": "0.12.10",
@@ -39,5 +39,12 @@
   },
   "engines": {
     "node": ">=22.16.0"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": ">6.0.0 <8",
+      "css-what": ">8.0.0 <10",
+      "domutils": ">4.0.2 <6"
+    }
   }
 }
