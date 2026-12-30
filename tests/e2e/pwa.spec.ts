@@ -19,8 +19,8 @@ async function prepare(page: Page) {
 
 type TestFile = {name: string; mimeType: string; buffer: Buffer};
 
-async function convert(page: Page, route: string, input: TestFile, resultName: string, format?: string) {
-  await page.goto('/' + route);
+async function convert(page: Page, route: string, input: TestFile, resultName: string, format?: string, keepPage=false) {
+  if(!keepPage)await page.goto('/' + route);
   if(format)await page.getByRole('button',{name:format,exact:true}).click();
   await page.locator('input[type=file]').setInputFiles(input);
   await page.locator('.settings-footer .primary').click();
@@ -89,7 +89,7 @@ test('DocLab offline Cyrillic watermark uses locally cached fonts',async({page,c
  await page.getByLabel('Текст водяного знака').fill('Документ PDF 2026');
  await page.getByLabel('Угол водяного знака').fill('0');
  const doc=await PDFDocument.create();doc.addPage([600,400]);
- const bytes=await convert(page,'pdf',{name:'offline.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())},'offline-pages.pdf');
+ const bytes=await convert(page,'pdf',{name:'offline.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())},'offline-pages.pdf',undefined,true);
  const output=await PDFDocument.load(bytes);
  expect(output.getPageCount()).toBe(1);
  expect(output.getPage(0).node.Contents()).toBeTruthy();
