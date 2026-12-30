@@ -2,6 +2,7 @@ import {fontKind,encodeWoff,decodeWoff,validateWoff2,validateSfnt} from './woff'
 import {outputName} from './utils';
 import type {Result} from './types';
 export async function convertFont(file:File,target:string,progress:(p:number,m:string)=>void):Promise<Result>{
+ if(file.size>64*1024*1024)throw new Error('Превышен допустимый размер шрифта.');
  let bytes=new Uint8Array(await file.arrayBuffer());const source=fontKind(bytes);
  if(!['woff','woff2','ttf','otf','sfnt'].includes(target))throw new Error('Неизвестный выходной формат шрифта.');
  if(source==='woff2')validateWoff2(bytes);
