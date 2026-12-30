@@ -10,7 +10,7 @@ export const tools = [
  {id:'data',name:'Данные',short:'Данные',description:'Форматируйте, сокращайте и преобразуйте JSON и YAML.',formats:'JSON · YAML',accept:'.json,.yaml,.yml',tone:'slate',icon:'Braces',action:'Обработать данные'},
 ] as const;
 export const getTool=(id:ToolId)=>tools.find(t=>t.id===id)!;
-export const defaults=(tool:ToolId):Options=>({format:({images:'webp',video:'mp4',fonts:'woff2',audio:'mp3',pdf:'pdf',archives:'zip',svg:'svg',data:'json'})[tool],quality:82,maxSide:0,targetKB:0,background:'#ffffff',videoHeight:1080,fps:0,mute:false,bitrate:192,start:0,end:0,pdfMode:'merge',pdfPages:'',dataMode:'pretty'});
+export const defaults=(tool:ToolId):Options=>({format:({images:'webp',video:'mp4',fonts:'woff2',audio:'mp3',pdf:'pdf',archives:'zip',svg:'svg',data:'json'})[tool],quality:82,maxSide:0,targetKB:0,background:'#ffffff',videoHeight:1080,fps:0,mute:false,bitrate:192,start:0,end:0,pdfMode:'merge',pdfPages:'',pdfRotation:90,dataMode:'pretty'});
 export const formats:Record<ToolId,string[]>={images:['webp','jpeg','png'],video:['mp4','webm','gif'],fonts:['woff2','woff','sfnt','ttf','otf'],audio:['mp3','wav','ogg','flac'],pdf:['pdf'],archives:['zip'],svg:['svg'],data:['json','yaml']};
 export const limits:Record<ToolId,number>={images:40,video:150,fonts:20,audio:100,pdf:60,archives:150,svg:5,data:5};
 export const grouped=(tool:ToolId)=>tool==='pdf'||tool==='archives';
