@@ -27,3 +27,15 @@ test('missing local references and unregistered dialects fail closed',()=>{
  assert.throws(()=>check(1,{$ref:'#/$defs/missing'}));
  assert.throws(()=>check(1,{$schema:'https://example.test/dialect'}));
 });
+
+test('Ajv rejects data exceeding node budget even within byte limit',()=>{
+ const input='['+'0,'.repeat(100000)+'0]';
+ assert.throws(()=>validate(input,'true'),/лимит сложности/);
+});
+test('Ajv accepts bounded recursive data and rejects invalid nested values',()=>{
+ const schema={$defs:{node:{type:'object',properties:{value:{type:'integer'},next:{$ref:'#/$defs/node'}},required:['value']}},$ref:'#/$defs/node'};
+ let data:unknown={value:1};
+ for(let i=0;i<40;i++)data={value:i,next:data};
+ assert.deepEqual(check(data,schema),[]);
+ assert.ok(check({value:1,next:{value:'invalid'}},schema).length);
+});
