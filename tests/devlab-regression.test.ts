@@ -21,3 +21,8 @@ test('propertyNames validates keys',()=>assert.equal(validateJson('{"abc":1}','{
 test('local refs resolve escaped names',()=>assert.equal(validateJson('1','{"$defs":{"a/b":{"type":"string"}},"$ref":"#/$defs/a~1b"}').length,1));
 test('external and cyclic refs rejected',()=>{assert.throws(()=>validateJson('1','{"$ref":"https://example.test/schema"}'));assert.throws(()=>validateJson('1','{"$ref":"#"}'));});
 test('pattern requires worker opt-in',()=>{assert.throws(()=>validateJson('"abc"','{"pattern":"^a"}'));assert.equal(validateJson('"abc"','{"pattern":"^a"}',true).length,0);assert.equal(validateJson('"abc"','{"pattern":"^z"}',true).length,1);});
+
+import {compareJson} from '../src/core/json-diff.ts';
+test('DevLab rejects oversized text before processing',async()=>{for(const op of ['pretty','minify','yaml','json','encode','decode','jwt','hash'] as const)await assert.rejects(runDevTool(op,'x'.repeat(500001)),/лимит/);});
+test('DevLab rejects deeply nested JSON',async()=>{await assert.rejects(runDevTool('pretty','['.repeat(102)+'0'+']'.repeat(102)),/лимит/);});
+test('JSON Diff bounds input and changes',()=>{assert.throws(()=>compareJson(' '.repeat(500001),'[]'),/лимит/);assert.throws(()=>compareJson('[]',JSON.stringify(Array(1001).fill(1))),/лимит/);assert.equal(compareJson('[]',JSON.stringify(Array(1000).fill(1))).length,1000);});
