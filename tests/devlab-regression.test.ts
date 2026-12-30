@@ -26,3 +26,15 @@ import {compareJson} from '../src/core/json-diff.ts';
 test('DevLab rejects oversized text before processing',async()=>{for(const op of ['pretty','minify','yaml','json','encode','decode','jwt','hash'] as const)await assert.rejects(runDevTool(op,'x'.repeat(500001)),/лимит/);});
 test('DevLab rejects deeply nested JSON',async()=>{await assert.rejects(runDevTool('pretty','['.repeat(102)+'0'+']'.repeat(102)),/лимит/);});
 test('JSON Diff bounds input and changes',()=>{assert.throws(()=>compareJson(' '.repeat(500001),'[]'),/лимит/);assert.throws(()=>compareJson('[]',JSON.stringify(Array(1001).fill(1))),/лимит/);assert.equal(compareJson('[]',JSON.stringify(Array(1000).fill(1))).length,1000);});
+
+test('YAML JSON conversion preserves ordinary aliases',async()=>{
+ assert.deepEqual(JSON.parse(await runDevTool('json','a: &s [1, 2]\nb: *s')),{a:[1,2],b:[1,2]});
+});
+test('YAML JSON expansion is bounded before full serialization',async()=>{
+ const input='a: &s '+ 'x'.repeat(120000)+'\nb: ['+Array(45).fill('*s').join(', ')+']';
+ await assert.rejects(runDevTool('json',input),/лимит размера результата/);
+});
+test('YAML JSON rejects deep and cyclic input',async()=>{
+ await assert.rejects(runDevTool('json','['.repeat(102)+'0'+']'.repeat(102)),/лимит/);
+ await assert.rejects(runDevTool('json','a: &a [*a]'),/Циклическая YAML ссылка/);
+});

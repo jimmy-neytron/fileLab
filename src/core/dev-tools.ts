@@ -14,6 +14,35 @@ function canonical(value:unknown):unknown {
  if(value!==null&&typeof value==='object')return Object.fromEntries(Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([key,item])=>[key,canonical(item)]));
  return value;
 }
+// Account for the expanded JSON representation before allocating the full
+// string. YAML aliases may share large values or form cycles.
+function yamlToBoundedJson(input:string):string{
+ const value:unknown=parse(input,{maxAliasCount:50});
+ let remaining=5000000,nodes=0;
+ const active=new Set<object>();
+ const charge=(n:number)=>{remaining-=n;if(remaining<0)throw Error('Превышен лимит размера результата');};
+ function inspect(v:unknown,depth=0):void{
+  if(++nodes>100000||depth>100)throw Error('Превышен лимит сложности данных');
+  if(v===null||typeof v!=='object'){
+   charge((JSON.stringify(v)??'null').length);
+   return;
+  }
+  if(active.has(v))throw Error('Циклическая YAML ссылка');
+  active.add(v);
+  charge(2); // brackets
+  const entries=Object.entries(v);
+  for(let i=0;i<entries.length;i++){
+   const [key,item]=entries[i];
+   charge(1+2*(depth+1)+(i?1:0)); // newline, indent, comma
+   if(!Array.isArray(v))charge(JSON.stringify(key).length+2);
+   inspect(item,depth+1);
+  }
+  if(entries.length)charge(1+2*depth);
+  active.delete(v);
+ }
+ inspect(value);
+ return JSON.stringify(value,null,2);
+}
 export async function runDevTool(operation:DevOperation,input:string,second=''):Promise<string>{
  if(input.length>500000||second.length>500000)throw Error('Превышен лимит размера данных');
  const result=await execute(operation,input,second);
@@ -34,7 +63,7 @@ async function execute(operation:DevOperation,input:string,second:string):Promis
  case 'pretty':return JSON.stringify(parseBoundedJson(input),null,2);
  case 'minify':return JSON.stringify(parseBoundedJson(input));
  case 'yaml':return stringify(parseBoundedJson(input));
- case 'json':return JSON.stringify(parse(input,{maxAliasCount:50}),null,2);
+ case 'json':return yamlToBoundedJson(input);
  case 'encode':return btoa(Array.from(new TextEncoder().encode(input),byte=>String.fromCharCode(byte)).join(''));
  case 'decode':return decodeBase64(input);
  case 'jwt':{
