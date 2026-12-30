@@ -1,16 +1,11 @@
 import type {Options,Result,ToolId} from './types';
-import {extension,outputName,uniqueName,errorText,stem} from './utils';
+import {extension,outputName,uniqueName,errorText} from './utils';
 
 const report=(progress:number,message:string)=>self.postMessage({type:'progress',progress,message});
 async function zipFiles(files:File[],name:string):Promise<Blob>{const {zipSync}=await import('fflate');const used=new Set<string>();const entries:Record<string,Uint8Array>=Object.create(null);for(let i=0;i<files.length;i++){const file=files[i];entries[uniqueName(file.name,used)]=new Uint8Array(await file.arrayBuffer());report(Math.round(50*(i+1)/files.length),'Подготовка архива');}return new Blob([new Uint8Array(zipSync(entries,{level:6}))],{type:'application/zip'});}
 async function run(files:File[],tool:ToolId,o:Options):Promise<Result>{if(!files.length)throw new Error('Добавьте файлы для обработки.');const file=files[0];const inputBytes=files.reduce((n,f)=>n+f.size,0);report(10,'Чтение файлов');
  if(tool==='archives')return {name:'filelab.zip',blob:await zipFiles(files,'filelab.zip'),inputBytes};
- if(tool==='pdf'){
-  const {PDFDocument}=await import('pdf-lib');const result=await PDFDocument.create();let pages=0;
-  for(let i=0;i<files.length;i++){const doc=await PDFDocument.load(await files[i].arrayBuffer());let indexes=doc.getPageIndices();if(o.pdfMode==='range'){const start=Math.max(1,Math.trunc(o.start||1)),end=Math.trunc(o.end||doc.getPageCount());if(start>end||end>doc.getPageCount())throw new Error('Диапазон страниц выходит за границы PDF.');indexes=indexes.slice(start-1,end);}const copied=await result.copyPages(doc,indexes);copied.forEach(p=>result.addPage(p));pages+=copied.length;report(20+Math.round(65*(i+1)/files.length),'Копирование страниц');}
-  if(!pages)throw new Error('В документе нет страниц для обработки.');
-  const bytes=await result.save({useObjectStreams:true});return {name:o.pdfMode==='range'?`${stem(file.name)}-pages.pdf`:'merged.pdf',blob:new Blob([new Uint8Array(bytes)],{type:'application/pdf'}),inputBytes,note:`${pages} стр. · исходное качество сохранено`};
- }
+ if(tool==='pdf'){const {processPdf}=await import('./pdf');return processPdf(files,o,report);}
  if(tool==='svg'){
   const {optimize}=await import('svgo/browser');const result=optimize(await file.text(),{multipass:true,plugins:[{name:'preset-default',params:{overrides:{cleanupIds:false}}}]});if(!/<svg(?:\s|>)/i.test(result.data))throw new Error('Файл не содержит SVG.');return {name:outputName(file.name,'svg'),blob:new Blob([result.data],{type:'image/svg+xml'}),inputBytes,note:'Векторная графика оптимизирована'};
  }
