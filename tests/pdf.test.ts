@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PDFDocument,degrees} from 'pdf-lib';
 import {unzipSync} from 'fflate';
-import {processPdf,selectPdfPages,PDF_LIMITS} from '../src/core/pdf.ts';
+import {processPdf,selectPdfPages,pdfVisiblePoint,PDF_LIMITS} from '../src/core/pdf.ts';
 
 async function fixture(name='sample.pdf'){
  const doc=await PDFDocument.create();
@@ -66,6 +66,42 @@ test('PDF numbering and watermark add content to selected pages',async()=>{
 });
 test('PDF watermark rejects unsupported text and excessive size',async()=>{
  const file=await fixture();
- await assert.rejects(processPdf([file],{...options,pdfMode:'watermark',pdfMarkText:'Тест'}),/латинские/);
+ await assert.rejects(processPdf([file],{...options,pdfMode:'watermark',pdfMarkText:'Тест 😊'}),/неподдерживаемые/);
  await assert.rejects(processPdf([file],{...options,pdfMode:'watermark',pdfMarkText:'TEST',pdfMarkSize:101}),/настройки/);
+});
+
+test('PDF visible-to-page geometry handles CropBox offsets and four rotations',()=>{
+ const box={x:12,y:25,width:300,height:180};
+ const points=[
+  {turn:0,center:[162,115],top:[162,195]},
+  {turn:90,center:[162,175],top:[22,175]},
+  {turn:180,center:[162,115],top:[162,35]},
+  {turn:270,center:[162,175],top:[302,175]}
+ ] as const;
+ for(const entry of points){
+  const viewportWidth=entry.turn===90||entry.turn===270?box.height:box.width;
+  const viewportHeight=entry.turn===90||entry.turn===270?box.width:box.height;
+  const center=pdfVisiblePoint(box,entry.turn,viewportWidth/2,viewportHeight/2);
+  assert.deepEqual([center.x,center.y],entry.center);
+  const top=pdfVisiblePoint(box,entry.turn,viewportWidth/2,viewportHeight-10);
+  assert.deepEqual([top.x,top.y],entry.top);
+  assert.ok(center.x>=box.x&&center.x<=box.x+box.width);
+  assert.ok(center.y>=box.y&&center.y<=box.y+box.height);
+ }
+ assert.throws(()=>pdfVisiblePoint(box,45,10,10),/угол/);
+});
+
+test('PDF mixed Cyrillic and Latin text uses embedded glyphs on rotated pages',async()=>{
+ const doc=await PDFDocument.create();
+ for(const angle of [0,90,180,270]){
+  const page=doc.addPage([600,400]);page.setCropBox(20,30,500,300);page.setRotation(degrees(angle));
+ }
+ const file=new File([new Uint8Array(await doc.save())],'mixed.pdf',{type:'application/pdf'});
+ const result=await processPdf([file],{...options,pdfMode:'watermark',pdfMarkText:'Документ PDF 2026',pdfMarkAngle:0,pdfMarkSize:16});
+ const output=await PDFDocument.load(await result.blob.arrayBuffer());
+ assert.equal(output.getPageCount(),4);
+ for(const [index,page] of output.getPages().entries()){
+  assert.equal(page.getRotation().angle,index*90);
+  assert.ok(page.node.Contents());
+ }
 });
