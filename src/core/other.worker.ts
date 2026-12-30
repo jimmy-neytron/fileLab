@@ -6,6 +6,7 @@ async function zipFiles(files:File[],name:string):Promise<Blob>{const {zipSync}=
 async function run(files:File[],tool:ToolId,o:Options):Promise<Result>{if(!files.length)throw new Error('Добавьте файлы для обработки.');const file=files[0];const inputBytes=files.reduce((n,f)=>n+f.size,0);report(10,'Чтение файлов');
  if(tool==='archives')return {name:'filelab.zip',blob:await zipFiles(files,'filelab.zip'),inputBytes};
  if(tool==='pdf'&&o.pdfMode==='images-to-pdf'){const {imagesToPdf}=await import('./pdf-images');return imagesToPdf(files,o,report);}
+ if(tool==='pdf'&&['pdf-to-images','extract-text'].includes(o.pdfMode)){const {readPdf}=await import('./pdf-read');return readPdf(files,o,report);}
  if(tool==='pdf'){const {processPdf}=await import('./pdf');return processPdf(files,o,report);}
  if(tool==='svg'){
   const {optimize}=await import('svgo/browser');const result=optimize(await file.text(),{multipass:true,plugins:[{name:'preset-default',params:{overrides:{cleanupIds:false}}}]});if(!/<svg(?:\s|>)/i.test(result.data))throw new Error('Файл не содержит SVG.');return {name:outputName(file.name,'svg'),blob:new Blob([result.data],{type:'image/svg+xml'}),inputBytes,note:'Векторная графика оптимизирована'};
