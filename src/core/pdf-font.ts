@@ -1,11 +1,8 @@
+import fontUrl from '@fontsource/roboto/files/roboto-cyrillic-400-normal.woff?url';
+
+/** Bundled Unicode font URL: Vite emits an asset and includes it in the offline precache. */
 export async function loadPdfUnicodeFont():Promise<Uint8Array>{
- if(typeof window==='undefined'&&typeof self==='undefined'){
-  const moduleName='node:fs/promises';
-  const {readFile}=await import(/* @vite-ignore */ moduleName);
-  return new Uint8Array(await readFile(new URL('../../node_modules/@fontsource/roboto/files/roboto-cyrillic-400-normal.woff',import.meta.url)));
- }
- const url=new URL('../../node_modules/@fontsource/roboto/files/roboto-cyrillic-400-normal.woff',import.meta.url);
- const response=await fetch(url);
- if(!response.ok)throw new Error('Не удалось загрузить шрифт PDF.');
+ const response=await fetch(fontUrl);
+ if(!response.ok)throw new Error('Не удалось загрузить локальный шрифт PDF.');
  return new Uint8Array(await response.arrayBuffer());
 }
