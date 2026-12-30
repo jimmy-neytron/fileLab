@@ -75,6 +75,27 @@ test('a fresh offline build opens deep links and runs all file tools without war
   await expect(page.getByText('Готово к работе без интернета', { exact: true })).toBeVisible();
 });
 
+test('DocLab offline Cyrillic watermark uses locally cached fonts',async({page,context})=>{
+ test.setTimeout(240_000);
+ await prepare(page);
+ const localFonts=await page.evaluate(async()=>{
+  const urls=(await Promise.all((await caches.keys()).map(async key=>(await caches.open(key)).keys()))).flat().map(item=>item.url);
+  return urls.filter(url=>/roboto-(latin|cyrillic)-400-normal/i.test(url));
+ });
+ expect(localFonts.length).toBeGreaterThanOrEqual(2);
+ await context.setOffline(true);
+ await page.goto('/pdf');
+ await page.getByRole('button',{name:'Водяной знак',exact:true}).click();
+ await page.getByLabel('Текст водяного знака').fill('Документ PDF 2026');
+ await page.getByLabel('Угол водяного знака').fill('0');
+ const doc=await PDFDocument.create();doc.addPage([600,400]);
+ const bytes=await convert(page,'pdf',{name:'offline.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())},'offline-pages.pdf');
+ const output=await PDFDocument.load(bytes);
+ expect(output.getPageCount()).toBe(1);
+ expect(output.getPage(0).node.Contents()).toBeTruthy();
+ expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
+});
+
 test('offline Pro restores local capabilities, expires and never grants administrator access', async ({ page, context }) => {
   test.skip(!signingKey,'Run npm run test:e2e to use a dedicated signing key');
   await page.addInitScript(()=>document.addEventListener('filelab:account-ready',()=>{document.documentElement.dataset.testAccountReady='true';}));
