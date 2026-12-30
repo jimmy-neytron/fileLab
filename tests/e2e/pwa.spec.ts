@@ -194,3 +194,30 @@ test('Ajv schema worker validates from a fresh offline precache', async ({ page,
   await page.getByRole('button', { name: 'Выполнить', exact: true }).click();
   await expect(page.locator('#dev-output')).toHaveValue(/"valid": false/);
 });
+
+test('font worker round trips WOFF2 from fresh offline precache',async({page,context})=>{
+  const font=[process.env.FILELAB_TEST_FONT,'C:/Windows/Fonts/arial.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'].find(path=>path&&existsSync(path));
+  test.skip(!font,'Install test font locally');
+  test.setTimeout(240000);
+  await prepare(page);
+  const cachedPolicy=await page.evaluate(async()=>{
+    for(const name of await caches.keys()){
+      const cache=await caches.open(name);
+      for(const request of await cache.keys()){
+        if(new URL(request.url).pathname.startsWith('/font-engine/')&&request.url.endsWith('.js')){
+          return (await cache.match(request))?.headers.get('content-security-policy')??null;
+        }
+      }
+    }
+    return null;
+  });
+  expect(cachedPolicy).toContain("connect-src 'none'");
+  expect(cachedPolicy).toContain("'unsafe-eval'");
+  await context.setOffline(true);
+  const packed=await convert(page,'fonts',{name:'sample.ttf',mimeType:'font/ttf',buffer:await readFile(font!)},'sample.woff2','WOFF2');
+  expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
+  expect(packed.subarray(0,4).toString()).toBe('wOF2');
+  const restored=await convert(page,'fonts',{name:'sample.woff2',mimeType:'font/woff2',buffer:packed},'sample.ttf','Авто TTF/OTF');
+  expect(restored.subarray(0,4)).toEqual(Buffer.from([0,1,0,0]));
+  expect(restored.length).toBeGreaterThan(100);
+});
