@@ -261,6 +261,8 @@
 
 - 30.12.2026: CI №194/195 на момент проверки выполняются; последняя подтверждённая ревизия №193 (178 unit, 45 E2E, 1 skip). 6cf8578 — два негативных CSP E2E для schema-engine/font-engine: тестовый module Worker с CSP фактического production bundle, same-origin и cross-origin fetch, события securitypolicyviolation и отсутствие запросов. Probe не включён в production; проверяет применение политики браузером, не исполняет probe в оригинальном кодеке. Цель 178 unit + 47 E2E + 1 skip; ожидает CI. GitHub deployments API недоступен через текущий connector, URL branch deploy Netlify не подтверждён. Реальные Netlify headers, ресурсы и итоговый аудит открыты; 3.12 открыт.
 
+- CI №194 (52745099051, 6199d30) SUCCESS: 178 unit, 45 E2E, 1 skip; PWA warning addEventListener сохранился. c6d3511 — дополнительная проверка результата register/getRegistration в restricted context, ожидает CI. №195–197 выполняются; CSP probes не подтверждены. 76e0a8b — тесты лимита 100000 JSON nodes и корректной ограниченной рекурсии; c0c68d9 — E2E циклического $ref и восстановления. Цель 180 unit + 48 E2E + 1 skip. Ресурсный аудит: Ajv ограничивает вход/глубину/узлы и время, Font ограничивает вход/объявленный SFNT размер и inactivity timeout 180s; строгий heap limit отсутствует, таймаут не предотвращает OOM, WASM header не гарантирует реальный объём выделения. Измерения heap и реальные Netlify headers не подтверждены; 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
