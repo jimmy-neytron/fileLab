@@ -147,3 +147,18 @@ test('snow controls, queue without screen effects and reduced motion',async({pag
 test('Free limits and protected administration',async({page})=>{
  await page.goto('/images');const bytes=await png(page);await input(page).setInputFiles(Array.from({length:7},(_,i)=>file(`${i}.png`,'image/png',bytes)));await expect(page.locator('.file-row')).toHaveCount(5);await expect(page.locator('#target')).toBeDisabled();await page.goto('/pro');await expect(page.getByRole('heading',{name:'FileLab Pro'})).toBeVisible();await expect(page.getByText('До 50 файлов за операцию')).toBeVisible();await page.goto('/admin');await expect(page.getByRole('heading',{name:'Раздел недоступен'})).toBeVisible();
 });
+
+test('PDF split ZIP and ordered selection',async({page})=>{
+ const doc=await PDFDocument.create();for(const width of [100,200,300])doc.addPage([width,400]);
+ const bytes=Buffer.from(await doc.save());
+ await page.goto('/#pdf');
+ await page.getByRole('button',{name:'Разделить PDF',exact:true}).click();
+ await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
+ const zip=await download(page);expect(zip.name).toBe('pdf-pages.zip');
+ const entries=unzipSync(zip.bytes);expect(Object.keys(entries)).toHaveLength(3);
+ for(const [index,entry] of Object.values(entries).entries()){const pdf=await PDFDocument.load(entry);expect(pdf.getPageCount()).toBe(1);expect(pdf.getPage(0).getWidth()).toBe((index+1)*100);}
+ await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();
+ await page.getByRole('button',{name:'Выбрать страницы',exact:true}).click();await page.getByLabel('Номера страниц',{exact:true}).fill('3,1');
+ await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
+ const result=await PDFDocument.load((await download(page)).bytes);expect(result.getPages().map(p=>p.getWidth())).toEqual([300,100]);
+});
