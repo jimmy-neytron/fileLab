@@ -186,6 +186,6 @@ test('PDF numbering and watermark download',async({page})=>{
  await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
  let output=await PDFDocument.load((await download(page)).bytes);expect(output.getPageCount()).toBe(2);expect(output.getPage(1).node.Contents()).toBeTruthy();
  await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();await page.getByRole('button',{name:'Водяной знак',exact:true}).click();
- await page.getByLabel('Текст водяного знака').fill('TEST');await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
+ await page.getByLabel('Текст водяного знака').fill('Документ PDF 2026');await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
  output=await PDFDocument.load((await download(page)).bytes);expect(output.getPage(1).node.Contents()).toBeTruthy();
 });
