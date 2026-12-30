@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PDFDocument} from 'pdf-lib';
+import {PDFDocument,degrees} from 'pdf-lib';
 import {unzipSync} from 'fflate';
 import {processPdf,selectPdfPages,PDF_LIMITS} from '../src/core/pdf.ts';
 
@@ -34,4 +34,21 @@ test('PDF rejects oversized input before reading and malformed input',async()=>{
  const oversized={size:PDF_LIMITS.fileBytes+1,arrayBuffer(){throw new Error('must not read');}} as unknown as File;
  await assert.rejects(processPdf([oversized],options),/размер PDF/);
  await assert.rejects(processPdf([new File(['bad'],'bad.pdf')],options),/повреждён/);
+});
+
+test('PDF rotation applies only to selected pages and preserves existing rotation',async()=>{
+ const doc=await PDFDocument.load(await (await fixture()).arrayBuffer());
+ doc.getPage(0).setRotation(degrees(270));
+ const file=new File([new Uint8Array(await doc.save())],'rotated.pdf');
+ const result=await processPdf([file],{...options,pdfMode:'rotate',pdfPages:'1,3',pdfRotation:90});
+ const output=await PDFDocument.load(await result.blob.arrayBuffer());
+ assert.deepEqual(output.getPages().map(p=>p.getRotation().angle),[0,0,90]);
+ await assert.rejects(processPdf([file],{...options,pdfMode:'rotate',pdfRotation:45}),/угол/);
+});
+test('PDF deletion retains order and rejects deleting every page',async()=>{
+ const file=await fixture();
+ const result=await processPdf([file],{...options,pdfMode:'delete',pdfPages:'2'});
+ const doc=await PDFDocument.load(await result.blob.arrayBuffer());
+ assert.deepEqual(doc.getPages().map(p=>p.getWidth()),[100,300]);
+ await assert.rejects(processPdf([file],{...options,pdfMode:'delete',pdfPages:'1-3'}),/все страницы/);
 });
