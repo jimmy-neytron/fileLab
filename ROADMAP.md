@@ -255,6 +255,8 @@
 
 - CI №183 (52627627170, fd4d566) SUCCESS: 169/169 unit, 43 E2E passed, 1 cloud skip; TTF/OTF WOFF2 round trips, общий offline E2E, Ajv CSP/offline и production build подтверждены. Этап 1 восстановления CI завершён на этой ревизии. 4a289b8 — отдельный Font Worker CSP E2E: заголовки, CDP блокировка eval документа, успешная конвертация, отсутствие внешних HTTP(S) запросов в наблюдаемом контексте. 9629e22 — отдельный fresh offline WOFF2 round trip, проверка CSP кешированного worker и сигнатур WOFF2/TTF. Новая цель 169 unit + 45 E2E + 1 skip; новые тесты ожидают CI. Реальная CSP Netlify, расширенные Ajv тесты и аудит DevLab открыты; 3.12 открыт.
 
+- Расширенный аудит Ajv/Font Worker: ee91515/cf4f20c — лимит входного файла 64 MiB до arrayBuffer, усиление WOFF2 header (flavor, count, reserved, lengths); d41c5b5 — 5 негативных Ajv unit (размер, глубина, nonfinite, некорректные схемы, inherited properties, refs/dialect); 2d22d27/b861de43 — 4 font security unit и явные TS imports; 5a199da — восстановление Ajv после ReDoS проверяется повторной валидацией. Цель 178 unit + 45 E2E + 1 skip, новые изменения не подтверждены CI. Остаточные риски: лимит заголовка WOFF2 не гарантирует ограничение WASM heap, Ajv timeout не является лимитом памяти, фактическая блокировка fetch внутри Worker и реальные Netlify CSP не подтверждены; 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
