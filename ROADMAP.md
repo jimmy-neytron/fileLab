@@ -263,6 +263,16 @@
 
 - CI №194 (52745099051, 6199d30) SUCCESS: 178 unit, 45 E2E, 1 skip; PWA warning addEventListener сохранился. c6d3511 — дополнительная проверка результата register/getRegistration в restricted context, ожидает CI. №195–197 выполняются; CSP probes не подтверждены. 76e0a8b — тесты лимита 100000 JSON nodes и корректной ограниченной рекурсии; c0c68d9 — E2E циклического $ref и восстановления. Цель 180 unit + 48 E2E + 1 skip. Ресурсный аудит: Ajv ограничивает вход/глубину/узлы и время, Font ограничивает вход/объявленный SFNT размер и inactivity timeout 180s; строгий heap limit отсутствует, таймаут не предотвращает OOM, WASM header не гарантирует реальный объём выделения. Измерения heap и реальные Netlify headers не подтверждены; 3.12 открыт.
 
+- Итоговый статический аудит DevLab, 30.12.2026: CI №201 (52745758048, f1dea4d) SUCCESS: 180 unit, 48 E2E, 1 cloud skip; №197–201 success. CSP probes обоих engine, cyclic ref/recovery и node budget прошли; PWA warning в проверенном логе №201 отсутствует. Проверены DevLab.vue, RegexTester, CronBuilder, OpenApiViewer, FakeDataGenerator, dev-tools, data-converter, json-diff и регрессионные тесты. Остаточный backlog (приоритеты предложены по результатам аудита):
+  - P1: реальные Netlify CSP для документа и обоих worker, включая пересечение wildcard headers и offline cache; нужен URL deployment ветки. Preview probes не заменяют эту проверку.
+  - P1: ограничить размер/глубину/узлы и выход для pretty/minify/yaml/json/base64/JWT/hash и JSON Diff; сейчас ряд операций выполняется синхронно на UI thread без общего лимита, diff может создавать неограниченный список DOM элементов. Добавить негативные тесты, проверить отзывчивость.
+  - P1: измерить ресурсы Ajv/Font на контролируемых входах; строгий heap limit отсутствует, не заявлять гарантию защиты от OOM. Проверить зависимые пакеты по актуальному advisory audit.
+  - P2: schemaInWorker не обрабатывает messageerror и не очищает worker/timer при синхронном postMessage throw; добавить единый cleanup и тест отмены при редактировании/уходе.
+  - P2: расширить E2E для всех 20 операций, copy/download, invalid inputs, отмены и offline; существующий мобильный URL test не покрывает все layouts. Проверить клавиатуру, accessibility, Chromium/Firefox/WebKit и реальные мобильные устройства; визуальный аудит не выполнен.
+  - P2: XML recursion до общего inspect, большие результаты CSV/YAML/OpenAPI/Fake Data; проверить лимиты до выделения/рендера и тесты производительности. CSV formula injection предупреждение существует, безопасный экспорт как опция требует решения.
+  - P3: уточнить подсказку schema vs validate (Ajv Worker только validate), документировать format disabled, ограничения XML/CSV, JWT без проверки подписи, OpenAPI basic validation. Проверить согласованность legacy validateJson и Ajv UI, не заявлять полное соответствие Draft 2020-12 без conformance suite.
+  - 3.12 остаётся открытым: статический аудит завершён, браузерная/визуальная проверка и измерения не завершены. main/DocLab не изменялись.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
