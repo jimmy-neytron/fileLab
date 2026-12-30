@@ -1,0 +1,25 @@
+name: Dependency security audit
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Collect dependency advisories
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const a=require("./npm-audit.json"); if(a.error || !a.metadata || !a.vulnerabilities) process.exit(1); console.log(a.metadata.vulnerabilities)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-security-audit
+          path: npm-audit.json
+      - name: Enforce high and critical severity threshold
+        run: npm audit --audit-level=high
