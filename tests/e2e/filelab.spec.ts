@@ -162,3 +162,19 @@ test('PDF split ZIP and ordered selection',async({page})=>{
  await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
  const result=await PDFDocument.load((await download(page)).bytes);expect(result.getPages().map(p=>p.getWidth())).toEqual([300,100]);
 });
+
+test('PDF rotate and delete selected pages',async({page})=>{
+ const doc=await PDFDocument.create();for(const width of [100,200,300])doc.addPage([width,400]);
+ const bytes=Buffer.from(await doc.save());
+ await page.goto('/#pdf');
+ await page.getByRole('button',{name:'Повернуть страницы',exact:true}).click();
+ await page.getByLabel('Номера страниц',{exact:true}).fill('2');
+ await page.getByRole('button',{name:'180°',exact:true}).click();
+ await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
+ const rotated=await PDFDocument.load((await download(page)).bytes);expect(rotated.getPages().map(p=>p.getRotation().angle)).toEqual([0,180,0]);
+ await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();
+ await page.getByRole('button',{name:'Удалить страницы',exact:true}).click();
+ await page.getByLabel('Номера страниц',{exact:true}).fill('2');
+ await input(page).setInputFiles(file('sample.pdf','application/pdf',bytes));await start(page).click();await done(page);
+ const deleted=await PDFDocument.load((await download(page)).bytes);expect(deleted.getPages().map(p=>p.getWidth())).toEqual([100,300]);
+});
