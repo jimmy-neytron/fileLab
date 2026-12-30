@@ -52,3 +52,20 @@ test('PDF deletion retains order and rejects deleting every page',async()=>{
  assert.deepEqual(doc.getPages().map(p=>p.getWidth()),[100,300]);
  await assert.rejects(processPdf([file],{...options,pdfMode:'delete',pdfPages:'1-3'}),/все страницы/);
 });
+
+test('PDF numbering and watermark add content to selected pages',async()=>{
+ const file=await fixture();
+ for(const pdfMode of ['number','watermark']){
+  const result=await processPdf([file],{...options,pdfMode,pdfPages:'2',pdfMarkText:'TEST',pdfMarkSize:12,pdfNumberStart:7});
+  const doc=await PDFDocument.load(await result.blob.arrayBuffer());
+  assert.equal(doc.getPageCount(),3);
+  assert.equal(doc.getPage(0).node.Contents(),undefined);
+  assert.ok(doc.getPage(1).node.Contents());
+  assert.equal(doc.getPage(2).node.Contents(),undefined);
+ }
+});
+test('PDF watermark rejects unsupported text and excessive size',async()=>{
+ const file=await fixture();
+ await assert.rejects(processPdf([file],{...options,pdfMode:'watermark',pdfMarkText:'Тест'}),/латинские/);
+ await assert.rejects(processPdf([file],{...options,pdfMode:'watermark',pdfMarkText:'TEST',pdfMarkSize:101}),/настройки/);
+});
