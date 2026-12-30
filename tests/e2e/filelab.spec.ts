@@ -222,3 +222,35 @@ test('DocLab raster redaction removes original page content',async({page})=>{
  await start(page).click();await done(page);
  expect((await download(page)).bytes.toString()).not.toContain('SECRET_TOKEN');
 });
+
+test('DocLab comparison and raster scan operations',async({page})=>{
+ const make=async(text:string)=>{const doc=await PDFDocument.create();doc.addPage([300,400]).drawText(text);return Buffer.from(await doc.save());};
+ const a=await make('Before'),b=await make('After');
+ await page.goto('/pdf');await page.getByRole('button',{name:'Сравнить PDF',exact:true}).click();
+ await input(page).setInputFiles([file('a.pdf','application/pdf',a),file('b.pdf','application/pdf',b)]);
+ await start(page).click();await done(page);
+ const report=JSON.parse((await download(page)).bytes.toString());
+ expect(report.changes[0].status).toBe('changed');expect(report.visual[0].status).toBe('changed');
+ for(const [operation,name] of [['Сжатие PDF','optimized-raster.pdf'],['Обработка сканов','scan.pdf']]){
+  await page.getByRole('button',{name:'Убрать завершённые задачи'}).click();
+  await page.getByRole('button',{name:operation,exact:true}).click();
+  await input(page).setInputFiles(file('a.pdf','application/pdf',a));
+  await start(page).click();await done(page);
+  const result=await download(page);expect(result.name).toBe(name);
+  expect((await PDFDocument.load(result.bytes)).getPageCount()).toBe(1);
+ }
+});
+test('DocLab English OCR on a generated image',async({page})=>{
+ test.setTimeout(240000);
+ await page.goto('/pdf');
+ const bytes=Buffer.from(await page.evaluate(async()=>{
+  const canvas=new OffscreenCanvas(1000,300),ctx=canvas.getContext('2d')!;
+  ctx.fillStyle='white';ctx.fillRect(0,0,1000,300);ctx.fillStyle='black';ctx.font='80px sans-serif';ctx.fillText('HELLO WORLD',40,160);
+  return Array.from(new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer()));
+ }));
+ await page.getByRole('button',{name:'OCR',exact:true}).click();
+ await page.getByRole('button',{name:'Английский',exact:true}).click();
+ await input(page).setInputFiles(file('ocr.png','image/png',bytes));
+ await start(page).click();await expect(page.getByTitle('Скачать результат')).toHaveCount(1,{timeout:180000});
+ expect((await download(page)).bytes.toString()).toMatch(/HELLO\s+WORLD/i);
+});
