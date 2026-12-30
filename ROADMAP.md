@@ -277,6 +277,8 @@
 
 - P1 resource/dependency audit: №202–206 на момент проверки выполняются, №201 остаётся подтверждённым (180 unit, 48 E2E, 1 skip). 3c04b00 — отдельный Dependency security audit, npm audit JSON artifact, high/critical threshold, без автоматического обновления пакетов. 80200cc/e0fb7c3 — baseline Ajv (50000 элементов, 10 итераций) и TTF→WOFF2→TTF в отдельных Node процессах, 256 MiB V8 old-space, 60s timeout, elapsed/heap/external/arrayBuffers/peak RSS. Это измерение Node, не браузерного Worker; V8 old-space не ограничивает WASM/RSS. Результаты CI и advisories ожидаются; реальные Netlify CSP, browser memory, P2/P3 открыты. 3.12 открыт.
 
+- P1: Verify №202–209 SUCCESS, №209 (52747087579) 183 unit + 48 E2E + 1 skip; №210 выполняется. Node resource baseline №209: Ajv 150001 chars/10 iterations, 196 ms, heap 4820576→16890056 B, peak RSS 102396 KiB; font 759720→258776→759644 B, 2421 ms, heap 4820576→10299048 B, external 87384364 B, peak RSS 164844 KiB. Не browser heap. Dependency audit №4 (52747106540) FAIL: 8 packages (5 moderate, 3 high), GHSA-2g4f-4pwh-qvx6 Ajv, css-what/domutils/css-select/SVGO, minimatch/language-core/vue-tsc. 75e40ef — адресные версии из npm audit: Ajv 8.21.0, SVGO 4.1.0, vue-tsc 3.4.5 (major, требуется typecheck). Без audit fix --force. Повторный audit/build/E2E ожидается; отсутствие уязвимостей не подтверждено. Browser memory, Netlify, P2/P3 открыты; 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
