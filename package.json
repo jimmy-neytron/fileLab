@@ -31,7 +31,11 @@
     "woff2-encoder": "2.0.0",
     "@ffmpeg/core": "0.12.10",
     "ajv": "8.21.0",
-    "pdfjs-dist": "4.10.38"
+    "pdfjs-dist": "4.10.38",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/rus": "1.0.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.2.3",
