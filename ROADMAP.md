@@ -45,7 +45,7 @@
 
 ## 4. DocLab
 
-- [ ] 4.1 — Аудит PDF
+- [x] 4.1 — Аудит PDF
 - [ ] 4.2 — Объединение, разделение, извлечение
 - [ ] 4.3 — Перестановка, поворот, удаление страниц
 - [ ] 4.4 — Нумерация и водяные знаки
@@ -289,6 +289,10 @@
 - P1: YAML→JSON в DevLab: предварительный бюджет развёрнутого JSON (5 млн символов, 100000 посещений, глубина 100), обнаружение циклических alias; сохраняются обычные ссылки и maxAliasCount. Добавлены 3 unit-теста (цель 186 unit), CI ещё не подтверждён. Это не жёсткий лимит памяти/времени самого YAML parser; проверка отзывчивости и преобразований data-converter остаётся в backlog. Реальный URL Netlify и browser RSS результаты пока не подтверждены; P2/P3 остаются открытыми, 3.12 не закрывать.
 
 - P1 browser resource measurement: Verify №219 (52748912238, fc544ed) SUCCESS: job log 183 unit, 50 E2E passed, 1 cloud skip; обе новые resource probes прошли. Chromium/Linux, renderer RSS aggregate, 50 ms sampling: Ajv 10×50000 items, 568 ms, before 161404 KiB, peak sample 175744 KiB, after 173396 KiB, 12 samples; WOFF2 roundtrip 759720→258776→759644 bytes, 3753 ms, before 161944 KiB, peak sample 246424 KiB, after 198500 KiB, 74 samples. Это измерение общего renderer RSS, не heap Worker, не гарантированный peak и не доказательство отсутствия утечек/OOM. Audit №14 (52749211079, dddfe32) SUCCESS, found 0 vulnerabilities, artifact 18240925071. Verify №220 (52749211046): npm test прошёл, итоговый log и браузерный регрессионный прогон ещё ожидаются. Реальный Netlify branch deploy URL не найден в README, metadata и commit statuses; нужен URL для проверки production CSP. Остались проверка отзывчивости тяжёлых UI операций, P2/P3; 3.12 открыт.
+
+- Завершение текущего цикла стабилизации DevLab по согласованию с владельцем: Verify №221 (52749618198, d117761) SUCCESS, 186/186 unit, 50 E2E, 1 skip; Dependency audit №15 (52749618017) SUCCESS, 0 vulnerabilities. Блокирующих регрессий в этих прогонах нет. Переход к DocLab разрешён; 3.6 и 3.12 остаются открытыми до полной приёмки. Остаточный backlog: P1 — фактическая CSP Netlify (нужен URL, обязательная проверка перед релизом), отзывчивость тяжёлых операций и ресурсные риски; P2 — cleanup schema Worker, XML/CSV/OpenAPI/Fake Data budgets, расширенное E2E/offline/accessibility/cross-browser; P3 — подсказки, ограничения форматов и согласованность валидаторов. Некритичные улучшения перенесены на общую стабилизацию; безопасность и ресурсные риски не считаются устранёнными автоматически. Main не изменять.
+
+- DocLab 4.1: статический аудит существующего PDF. pdf-lib 1.17.1 загружается динамически в other.worker.ts; merge и range копируют страницы, общий результат PDF; range применяется к каждому входу, end=0 означает конец. UI ограничивает файл 60 МиБ, пакет 150 МиБ; общий Worker поддерживает отмену и inactivity timeout 180 с. E2E filelab.spec.ts проверяет merge 2+2 страницы и извлечение одной страницы; подтверждено успешным Verify №221. Отдельного DocLab и PDF core пока нет. Пробелы: нет отдельного split, произвольного выбора страниц, page count/output budgets внутри Worker, явной политики для encrypted/malformed PDF, тестов порядка/содержимого страниц и ошибок. Копирование страниц не гарантирует сохранение всех document-level metadata, forms, outlines или signatures. 4.2: выделить PDF core, сохранить merge/range, добавить split с ZIP и тесты, проверить ограничения и сообщения. OCR/redaction/optimization требуют отдельных исследований; не обещать сохранение подписи или безопасную редакцию без проверки. 4.1 — статический аудит завершён, 4.2 открыт.
 
 ## Ограничения
 
