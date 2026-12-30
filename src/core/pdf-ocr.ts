@@ -9,7 +9,7 @@ export async function recognizePdf(files:File[],o:Options,report:(p:number,m:str
  const images:{name:string;blob:Blob}[]=[];
  for(const file of files){
   if(/\.pdf$/i.test(file.name)){
-   const result=await readPdf([file],{...o,pdfMode:'pdf-to-images',pdfImageFormat:'png',pdfDpi:o.pdfDpi??144},(p,m)=>report(p*0.3,m));
+   const result=await readPdf([file],{...o,pdfMode:'pdf-to-images',pdfRasterLimit:30-images.length,pdfImageFormat:'png',pdfDpi:o.pdfDpi??144},(p,m)=>report(p*0.3,m));
    if(result.blob.type==='application/zip'){
     for(const [name,bytes] of Object.entries(unzipSync(new Uint8Array(await result.blob.arrayBuffer()))))images.push({name,blob:new Blob([new Uint8Array(bytes)],{type:'image/png'})});
    }else images.push({name:result.name,blob:result.blob});
