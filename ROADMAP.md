@@ -283,6 +283,8 @@
 
 - P1: Verify №213–215 FAIL at typecheck TS2307 svgo/browser after downgrade 3.0.3; №215 183 unit pass, Node baseline Ajv 307ms/104792 KiB peak RSS, font 3342ms/166908 KiB; browser E2E not reached. Audit №9 FAIL 4 packages (1 moderate, 3 high), same selector chain, recommends 3.3.5 but downgrade breaks browser export. f0a04ec — restore SVGO 4.1.0 and scoped npm overrides css-select >6.0.0 <8, css-what >8.0.0 <10, domutils >4.0.2 <6 based on reported affected ranges; experimental, registry availability/API compatibility/audit must be confirmed. No suppression of security gate. Browser memory tests pending; 3.12 open.
 
+- P1: Dependency security audit №11 (52748334176) SUCCESS, npm audit found 0 vulnerabilities после восстановления SVGO 4.1.0 и scoped overrides f0a04ec. Динамика 8→4→4→0; security gate сохранён. Verify №216–217 на момент проверки выполняются; совместимость SVG, typecheck, production build и 50 E2E (включая browser resource probes) ещё не подтверждены. Реальные Netlify CSP и P2/P3 открыты; 3.12 открыт.
+
 ## Ограничения
 
 OCR, безопасная редакция PDF, PlantUML и WebRTC между сетями требуют проверки технической осуществимости. Не обещать бесплатный TURN или гарантированную доставку без проверки. Не отмечать заглушки как выполненные задачи.
