@@ -1,4 +1,4 @@
-import {PDFDocument,degrees} from 'pdf-lib';
+import {PDFDocument,degrees,StandardFonts,rgb} from 'pdf-lib';
 import {zipSync} from 'fflate';
 import {stem,uniqueName} from './utils.ts';
 import type {Options,Result} from './types.ts';
@@ -19,12 +19,14 @@ export function selectPdfPages(selection:string,count:number):number[]{
  return indexes;
 }
 
-export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'start'|'end'> & {pdfPages?:string;pdfRotation?:number},report:(progress:number,message:string)=>void=()=>{}):Promise<Result>{
+export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'start'|'end'> & Partial<Options>,report:(progress:number,message:string)=>void=()=>{}):Promise<Result>{
  const inputBytes=files.reduce((sum,file)=>sum+file.size,0);
  if(!files.length||files.some(file=>!file.size||file.size>PDF_LIMITS.fileBytes)||inputBytes>PDF_LIMITS.inputBytes)throw new Error('Недопустимый размер PDF.');
  const rotation=options.pdfRotation??90;
  if(options.pdfMode==='rotate'&&![90,180,270].includes(rotation))throw new Error('Недопустимый угол поворота.');
  const split=options.pdfMode==='split';const result=await PDFDocument.create();
+ const marking=options.pdfMode==='number'||options.pdfMode==='watermark';
+ const font=marking?await result.embedFont(StandardFonts.Helvetica):null;
  const entries:Record<string,Uint8Array>=Object.create(null);const names=new Set<string>();
  let pages=0,sourcePages=0,outputBytes=0;
  for(const [i,file] of files.entries()){
@@ -44,6 +46,7 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
    if(!indexes.length)throw new Error('Нельзя удалить все страницы PDF.');
   }
   const rotated=options.pdfMode==='rotate'?new Set(selectPdfPages(options.pdfPages?.trim()||'1-'+count,count)):null;
+  const marked=marking?new Set(selectPdfPages(options.pdfPages?.trim()||'1-'+count,count)):null;
   pages+=indexes.length;
   if(pages>(split?PDF_LIMITS.splitPages:PDF_LIMITS.pages))throw new Error('Превышен лимит страниц PDF.');
   if(split){
@@ -54,7 +57,22 @@ export async function processPdf(files:File[],options:Pick<Options,'pdfMode'|'st
     entries[uniqueName(stem(file.name)+'-page-'+(index+1)+'.pdf',names)]=bytes;
     report(20+Math.round(65*(i+(index+1)/count)/files.length),'Разделение страниц');
    }
-  }else{const copied=await result.copyPages(doc,indexes);for(const [position,page] of copied.entries()){if(rotated?.has(indexes[position]))page.setRotation(degrees(((page.getRotation().angle+rotation)%360+360)%360));result.addPage(page);}report(20+Math.round(65*(i+1)/files.length),'Копирование страниц');}
+  }else{const copied=await result.copyPages(doc,indexes);for(const [position,page] of copied.entries()){if(rotated?.has(indexes[position]))page.setRotation(degrees(((page.getRotation().angle+rotation)%360+360)%360));if(font&&marked?.has(indexes[position])){
+ const number=options.pdfMode==='number';
+ const text=number?String((options.pdfNumberStart??1)+pages-indexes.length+position):(options.pdfMarkText??'CONFIDENTIAL').trim();
+ if(!text||text.length>200||/[^\x20-\x7e]/.test(text))throw new Error('Водяной знак: используйте печатные латинские символы (до 200).');
+ const size=options.pdfMarkSize??24,opacity=number?1:options.pdfMarkOpacity??0.3,angle=number?0:options.pdfMarkAngle??45;
+ const color=options.pdfMarkColor??'#808080';
+ if(!Number.isFinite(size)||size<8||size>100||!Number.isFinite(opacity)||opacity<0.05||opacity>1||!Number.isFinite(angle)||Math.abs(angle)>90||!/^#[\da-f]{6}$/i.test(color))throw new Error('Некорректные настройки надписи PDF.');
+ const {x:bx,y:by,width,height}=page.getCropBox();
+ const widthText=font.widthOfTextAtSize(text,size),heightText=font.heightAtSize(size);
+ const radians=angle*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians);
+ const extentX=Math.abs(widthText*cos)+Math.abs(heightText*sin),extentY=Math.abs(widthText*sin)+Math.abs(heightText*cos);
+ if(extentX+16>width||extentY+16>height)throw new Error('Надпись не помещается на странице PDF.');
+ const cx=number&&options.pdfMarkPosition==='bottom-right'?bx+width-8-widthText/2:bx+width/2;
+ const cy=number?(options.pdfMarkPosition==='top-center'?by+height-8-heightText/2:by+8+heightText/2):by+height/2;
+ page.drawText(text,{x:cx-(widthText*cos-heightText*sin)/2,y:cy-(widthText*sin+heightText*cos)/2,size,font,rotate:degrees(angle),opacity,color:rgb(...[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255) as [number,number,number])});
+ }result.addPage(page);}report(20+Math.round(65*(i+1)/files.length),'Копирование страниц');}
  }
  const bytes=split?zipSync(entries,{level:0}):await result.save({useObjectStreams:true});
  if(bytes.length>PDF_LIMITS.outputBytes)throw new Error('Превышен лимит размера результата PDF.');
